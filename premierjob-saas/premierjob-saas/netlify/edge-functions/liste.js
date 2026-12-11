@@ -6,7 +6,7 @@
 // vers les autres pages. Une page sans offre n'est pas indexée et montre toutes les offres.
 // Utilise seulement la clé publique : le public ne lit que les offres publiées.
 
-import { gabarit } from "./offre.js";
+import { gabarit, SITE, versSiteOfficiel } from "./offre.js";
 
 const SUPABASE_URL = "https://hejkousthfnfckblwkqw.supabase.co";
 const CLE_PUBLIQUE = "sb_publishable_rgYHtZv4yq6S39nzOAhVKQ_RptFXlad";
@@ -50,10 +50,12 @@ const item = (o) => `<li class="liste-offre"><a href="/o/${esc(o.id)}"><b>${esc(
 
 export default async (request) => {
   const url = new URL(request.url);
+  const ancien = versSiteOfficiel(url);
+  if (ancien) return ancien;
   const chemin = url.pathname.replace(/\/+$/, "") || "/emplois";
   const p = PAGES[chemin];
   if (!p) return Response.redirect(url.origin + "/emplois", 302);
-  const page = url.origin + chemin;
+  const page = SITE + chemin;
 
   let offres = [], erreur = false;
   try {
@@ -78,7 +80,7 @@ export default async (request) => {
     <p class="small" style="margin:0">Aussi sur PremierJob : ${autres}</p>
   </section>`;
 
-  return new Response(gabarit({ titre: p.titre, desc: p.intro.slice(0, 155), page, origin: url.origin, corps, jsonld: null, indexer: !vide && !erreur }), {
+  return new Response(gabarit({ titre: p.titre, desc: p.intro.slice(0, 155), page, origin: SITE, corps, jsonld: null, indexer: !vide && !erreur }), {
     status: erreur ? 503 : 200,
     headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=300" },
   });

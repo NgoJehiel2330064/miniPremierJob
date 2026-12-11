@@ -8,6 +8,13 @@
 const SUPABASE_URL = "https://hejkousthfnfckblwkqw.supabase.co";
 const CLE_PUBLIQUE = "sb_publishable_rgYHtZv4yq6S39nzOAhVKQ_RptFXlad";
 const COLONNES = "id,titre,employeur,ville,lieu,salaire,type,description,qualification,date_debut,nb_postes,verifie_le,publiee_le,creneaux_obligatoires,creneaux_souhaites,horaires,candidature_externe,offre_publique,lien";
+// Adresse officielle du site : la seule que Google doit retenir (balise canonique, plan du site, partages).
+export const SITE = "https://premierjob.ca";
+// Anciennes adresses du même site : on y renvoie (301) vers l'adresse officielle pour éviter les pages en double.
+const ANCIENS_HOTES = ["premierjob-saguenay.netlify.app", "premierjob-seven.vercel.app"];
+export const versSiteOfficiel = (url) =>
+  ANCIENS_HOTES.includes(url.hostname) ? Response.redirect(SITE + url.pathname + url.search, 301) : null;
+
 const VALIDITE_JOURS = 30; // une offre non reconfirmée n'est plus annoncée à Google après 30 jours
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -87,9 +94,11 @@ ${jsonld ? `<script type="application/ld+json">${json(jsonld)}</script>` : ""}
 
 export default async (request) => {
   const url = new URL(request.url);
+  const ancien = versSiteOfficiel(url);
+  if (ancien) return ancien;
   const id = (url.pathname.split("/")[2] || "").toLowerCase();
   if (!/^[0-9a-f-]{36}$/.test(id)) return Response.redirect(url.origin + "/", 302);
-  const page = `${url.origin}/o/${id}`;
+  const page = `${SITE}/o/${id}`;
 
   let o = null, erreur = false;
   try {
@@ -103,7 +112,7 @@ export default async (request) => {
     const corps = `<section class="offre-carte"><h1 class="offre-titre">${erreur ? "Offre momentanément indisponible" : "Cette offre n'est plus disponible"}</h1>
       <p class="lead">${erreur ? "Réessaie dans un instant." : "Le poste est pourvu ou l'offre est fermée."} Voici les offres actuelles, toutes sans expérience exigée.</p>
       <div class="cta"><a class="btn" href="/#offres">Voir les offres</a><a class="btn ghost" href="/#alerte">M'avertir des nouvelles</a></div></section>`;
-    return new Response(gabarit({ titre: "Offre non disponible · PremierJob Saguenay", desc: "Cette offre est pourvue ou fermée. Voir les offres actuelles sur PremierJob.", page, origin: url.origin, corps, indexer: false }), {
+    return new Response(gabarit({ titre: "Offre non disponible · PremierJob Saguenay", desc: "Cette offre est pourvue ou fermée. Voir les offres actuelles sur PremierJob.", page, origin: SITE, corps, indexer: false }), {
       status: erreur ? 503 : 404, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=60" },
     });
   }
@@ -127,7 +136,7 @@ export default async (request) => {
     <p class="small">Gratuit, sans compte. ${o.offre_publique ? (o.lien ? `Offre reprise du site de ${esc(o.employeur)}. Postule via PremierJob : on présente ta candidature à l'employeur.` : `Offre repérée dans une annonce publique de ${esc(o.employeur)}. Postule via PremierJob : on présente ta candidature à l'employeur.`) : o.candidature_externe ? `Tu postules directement sur le site officiel de ${esc(o.employeur)}.` : "Ta candidature est transmise à l'employeur seulement avec ton accord."}</p>
   </article>`;
   // Toutes les offres publiées sont annoncées à Google Emplois (offres publiques comprises : PremierJob est un site d'emploi tiers).
-  return new Response(gabarit({ titre, desc, page, origin: url.origin, corps, jsonld: jobPosting(o, page), indexer: true }), {
+  return new Response(gabarit({ titre, desc, page, origin: SITE, corps, jsonld: jobPosting(o, page), indexer: true }), {
     headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=300" },
   });
 };
