@@ -29,16 +29,25 @@
 
   // Insère une ligne. Si une colonne récente n'existe pas encore dans Supabase
   // (migration pas encore exécutée), on réessaie sans ces colonnes.
+  // Si la base n'a pas encore une colonne récente, on réessaie sans elle (sans perdre les autres).
   async function insererAvecRepli(table, row, colonnesRecentes) {
     const sb = client();
-    let r = await sb.from(table).insert(row);
-    const manque = r.error && (r.error.code === "42703" || r.error.code === "PGRST204" || /column/i.test(r.error.message || ""));
-    if (manque && colonnesRecentes && colonnesRecentes.some((c) => c in row)) {
-      const copie = { ...row };
-      colonnesRecentes.forEach((c) => delete copie[c]);
+    let copie = { ...row }, r = await sb.from(table).insert(copie);
+    for (let essai = 0; essai < 3 && r.error; essai++) {
+      const m = r.error.message || "";
+      const manque = r.error.code === "42703" || r.error.code === "PGRST204" || /column/i.test(m);
+      const restantes = (colonnesRecentes || []).filter((c) => c in copie);
+      if (!manque || !restantes.length) break;
+      const nommees = restantes.filter((c) => new RegExp(`['"]${c}['"]`).test(m));
+      (nommees.length ? nommees : restantes).forEach((c) => delete copie[c]);
       r = await sb.from(table).insert(copie);
     }
     return r;
+  }
+  // Provenance de la visite (mesure.js) : ajoutée aux inscriptions et candidatures. Sans mesure.js : rien.
+  const COLONNES_PROVENANCE = ["provenance", "campagne"];
+  function provenance() {
+    try { const p = window.PJ_PROVENANCE ? window.PJ_PROVENANCE() : null; return p && p.provenance ? { provenance: p.provenance, campagne: p.campagne || null } : {}; } catch (e) { return {}; }
   }
   // Colonnes que le public a le droit de lire (voir schema.sql).
   const OFFRE_PUBLIQUE = "id,titre,employeur,ville,lieu,secteur,type,horaires,salaire,description,lien,confirme,statut,verifie_le,publiee_le,date_debut,qualification,nb_postes,creneaux_obligatoires,creneaux_souhaites,candidature_externe,offre_publique,date_limite";
@@ -276,5 +285,5 @@
     if (!d) return ""; const j = Math.floor((Date.now() - new Date(String(d).length === 10 ? d + "T12:00:00" : d).getTime()) / 864e5);
     if (j <= 0) return "aujourd'hui"; if (j === 1) return "hier"; if (j < 31) return `il y a ${j} jours`; return "il y a plus d'un mois";
   }
-  window.PJ = { salaireHoraire, ilYa, REGIONS, remplirVilles, RESULTATS_DECLARES, lienConcurrent, lienEtiquete, experienceExigee, experienceMentionnee, messageErreur, OFFRE_STATUTS, CAND_STATUTS, grilleOffre, grilleLecture, jumelerV2, nomCreneau, uuid, verifierCV, deposerCV, HORAIRES, HORAIRES_COURTS, TRANSPORTS, teinte, initiale, insererAvecRepli, TYPES, VILLES, JOURS, PERIODES, ETABLISSEMENTS, OFFRE_PUBLIQUE, esc, fmtDate, today, safeUrl, client, configMessage, creneauxOffre, jumeler, chip, grilleDispos, track };
+  window.PJ = { provenance, COLONNES_PROVENANCE, salaireHoraire, ilYa, REGIONS, remplirVilles, RESULTATS_DECLARES, lienConcurrent, lienEtiquete, experienceExigee, experienceMentionnee, messageErreur, OFFRE_STATUTS, CAND_STATUTS, grilleOffre, grilleLecture, jumelerV2, nomCreneau, uuid, verifierCV, deposerCV, HORAIRES, HORAIRES_COURTS, TRANSPORTS, teinte, initiale, insererAvecRepli, TYPES, VILLES, JOURS, PERIODES, ETABLISSEMENTS, OFFRE_PUBLIQUE, esc, fmtDate, today, safeUrl, client, configMessage, creneauxOffre, jumeler, chip, grilleDispos, track };
 })();

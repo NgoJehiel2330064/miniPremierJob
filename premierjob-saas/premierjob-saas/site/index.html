@@ -25,6 +25,7 @@
 <script src="theme.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
+<script src="/mesure.js"></script>
 <script src="common.js"></script>
 </head>
 <body>
@@ -728,7 +729,7 @@
     btn.disabled = true;
     try {
       if (fichier) { btn.textContent = "Envoi du CV…"; row.cv_path = await PJ.deposerCV(fichier); }
-      const { error } = await PJ.client().from("candidatures").insert(row);
+      const { error } = await PJ.insererAvecRepli("candidatures", { ...row, ...PJ.provenance() }, PJ.COLONNES_PROVENANCE);
       if (error) {
         if (error.code === "23505") return say("info", "Tu as déjà postulé à cette offre avec ce courriel.");
         if (error.code === "42501") return say("err", "Cette offre n'est plus disponible. Regarde les autres offres.");
@@ -739,8 +740,8 @@
       mes.ajouter({ id: ref, courriel: row.courriel, offre_id: offreCible.id, titre: offreCible.titre, employeur: offreCible.employeur, canal: "interne" });
       PJ.track("candidature/" + offreCible.id);
       if ($("#a_alertes").checked) {
-        try { await PJ.client().from("candidats").insert({ prenom: row.prenom, nom: row.nom, courriel: row.courriel, telephone: row.telephone,
-          ville: row.ville, transport: row.transport, dispos: row.dispos, cv_path: row.cv_path || null, types: [], consentement: true }); } catch (e) { /* déjà inscrit : sans effet */ }
+        try { await PJ.insererAvecRepli("candidats", { prenom: row.prenom, nom: row.nom, courriel: row.courriel, telephone: row.telephone,
+          ville: row.ville, transport: row.transport, dispos: row.dispos, cv_path: row.cv_path || null, types: [], consentement: true, ...PJ.provenance() }, PJ.COLONNES_PROVENANCE); } catch (e) { /* déjà inscrit : sans effet */ }
       }
       ajouterFiltreFit();
       fini(offreCible.offre_publique
@@ -859,7 +860,7 @@
         const ref = PJ.uuid();
         const row = { id: ref, offre_id: c.offre_id, prenom, courriel, consentement: true,
           consentement_texte: ("v2-declaree · J'ai postulé chez " + c.employeur + " pour « " + c.titre + " ». PremierJob garde mon prénom et mon courriel pour suivre cette candidature et peut demander à l'employeur de la confirmer.").slice(0, 400) };
-        const { error } = await PJ.client().from("candidatures").insert(row);
+        const { error } = await PJ.insererAvecRepli("candidatures", { ...row, ...PJ.provenance() }, PJ.COLONNES_PROVENANCE);
         if (error && error.code === "23505") deja = true;
         else if (error) {
           if (error.code === "42501") return say("err", "Cette offre n'est plus affichée sur PremierJob : ta candidature reste notée sur ce téléphone.");
@@ -873,7 +874,7 @@
         }
       }
       if (alertes) {
-        const { error } = await PJ.client().from("candidats").insert({ prenom, courriel, dispos: [...carteDispo], types: [], consentement: true });
+        const { error } = await PJ.insererAvecRepli("candidats", { prenom, courriel, dispos: [...carteDispo], types: [], consentement: true, ...PJ.provenance() }, PJ.COLONNES_PROVENANCE);
         if (error && error.code !== "23505") throw error;
         PJ.track("inscription-retour");
       }
@@ -1086,7 +1087,7 @@
     btn.disabled = true;
     try {
       if (fichier) { btn.textContent = "Envoi du CV…"; row.cv_path = await PJ.deposerCV(fichier); }
-      const { error } = await PJ.insererAvecRepli("candidats", row, ["transport", "cv_path"]);
+      const { error } = await PJ.insererAvecRepli("candidats", { ...row, ...PJ.provenance() }, ["transport", "cv_path", ...PJ.COLONNES_PROVENANCE]);
       if (error) {
         if (error.code === "23505") return say("info", "Ce courriel est déjà inscrit. Pour changer tes disponibilités, écris-nous.");
         throw error;

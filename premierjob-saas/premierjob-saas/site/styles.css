@@ -587,3 +587,4 @@ details.plus[open]{padding-bottom:14px}
 .liste-offre{display:grid;gap:3px;padding:12px 2px;border-bottom:1px solid var(--line)}
 .liste-offre a{color:var(--ink);text-decoration:none;font-size:15.5px}
 .liste-offre a:hover b{text-decoration:underline}
+.offre-carte h2.sous{font-family:var(--sans);font-size:1.05rem;font-weight:650;letter-spacing:0;margin:8px 0 -6px;line-height:1.3}
