@@ -40,6 +40,19 @@ async function rest(chemin: string, init: RequestInit = {}) {
   const t = await r.text();
   try { return { ok: r.ok, data: t ? JSON.parse(t) : null }; } catch { return { ok: r.ok, data: null }; }
 }
+// Lit toutes les lignes (l'API en rend au plus 1000 par appel).
+async function toutLire(chemin: string) {
+  const tout: any[] = [];
+  for (let de = 0; ; de += 1000) {
+    const r = await rest(`${chemin}&limit=1000&offset=${de}`);
+    // Lecture ratée : on arrête tout plutôt que d'envoyer des offres déjà envoyées.
+    if (!r.ok || !Array.isArray(r.data)) throw new Error("Lecture impossible : " + chemin.split("?")[0]);
+    const d = r.data;
+    tout.push(...d);
+    if (d.length < 1000) break;
+  }
+  return tout;
+}
 async function sha(s: string) {
   const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
   return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
@@ -117,11 +130,11 @@ async function envoyer(de: string, a: string, m: { sujet: string; texte: string;
 }
 
 async function calculer() {
-  const cands = (await rest("candidats?actif=eq.true&select=id,prenom,courriel,dispos,types,ville,transport,consenti_le,jeton_desabo")).data ?? [];
+  const cands = await toutLire("candidats?actif=eq.true&select=id,prenom,courriel,dispos,types,ville,transport,consenti_le,jeton_desabo&order=id");
   const depuis = new Date(Date.now() - FENETRE_JOURS * 864e5).toISOString();
   const offres = (await rest(`offres?statut=eq.published&publiee_le=gte.${depuis}&select=id,titre,employeur,ville,salaire,type,horaires,creneaux_obligatoires,creneaux_souhaites,publiee_le&order=publiee_le.desc`)).data ?? [];
-  const journal = (await rest("alertes_journal?select=candidat_id,offre_id")).data ?? [];
-  const postulees = (await rest(`candidatures?select=courriel,offre_id&created_at=gte.${depuis}`)).data ?? [];
+  const journal = await toutLire("alertes_journal?select=candidat_id,offre_id&order=candidat_id,offre_id");
+  const postulees = await toutLire(`candidatures?select=id,courriel,offre_id&created_at=gte.${depuis}&order=id`);
   const deja = new Set(journal.map((j: any) => j.candidat_id + "|" + j.offre_id));
   const dejaRecu = new Set(journal.map((j: any) => j.candidat_id));
   const post = new Set(postulees.map((p: any) => String(p.courriel).toLowerCase() + "|" + p.offre_id));
