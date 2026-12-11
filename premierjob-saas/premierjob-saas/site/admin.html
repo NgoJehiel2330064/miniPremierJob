@@ -53,6 +53,13 @@
       <div class="todo" id="todo"></div>
       <div class="sec-t">Chiffres <span class="small" style="text-transform:none;letter-spacing:0">chaque étape compte à part : un clic n'est pas une candidature, une déclaration n'est pas une embauche</span></div>
       <div class="chiffres" id="chiffres"></div>
+      <div class="sec-t">D'où viennent les gens <span class="small" style="text-transform:none;letter-spacing:0">visites, inscriptions aux alertes et candidatures selon la source (Facebook, Google, alertes, direct…)</span></div>
+      <div class="cta" style="margin:0 0 10px">
+        <label class="small" for="provJours">Période
+          <select id="provJours"><option value="7">7 derniers jours</option><option value="30" selected>30 derniers jours</option><option value="90">90 derniers jours</option></select>
+        </label>
+      </div>
+      <div id="provenance"><div class="empty">Chargement…</div></div>
     </section>
 
     <!-- Offres -->
@@ -388,6 +395,30 @@
     $("#todo").innerHTML = items.length ? items.join("") : '<div class="empty">Rien à traiter pour le moment.</div>';
     rChiffres();
   }
+  // ---------- Provenance (migration 022, mesure.js) ----------
+  const NOMS_SOURCES = { facebook: "Facebook", instagram: "Instagram", google: "Google", bing: "Bing", alertes: "Courriels d'alertes", courriel: "Autres courriels", direct: "Direct (adresse tapée, favori, appli)", inconnue: "Inconnue (avant la mesure)", reddit: "Reddit", tiktok: "TikTok", linkedin: "LinkedIn", x: "X (Twitter)" };
+  async function rProvenance(){
+    const jours = Number($("#provJours").value) || 30;
+    const depuis = new Date(Date.now() - (jours - 1) * 864e5).toLocaleDateString("en-CA", { timeZone: "America/Toronto" });
+    const [a, b] = await Promise.all([sb.rpc("pj_stats_provenance", { p_depuis: depuis }), sb.rpc("pj_stats_campagnes", { p_depuis: depuis })]);
+    if (a.error) {
+      $("#provenance").innerHTML = `<div class="empty">${/pj_stats_provenance|function|404|PGRST202/i.test((a.error.message || "") + a.error.code) ? "La mesure n'est pas encore activée dans la base (migration 022)." : esc(a.error.message || "Erreur de lecture.")}</div>`;
+      return;
+    }
+    const L = a.data || [];
+    if (!L.length) { $("#provenance").innerHTML = '<div class="empty">Aucune visite comptée pour cette période.</div>'; return; }
+    const tot = L.reduce((t, x) => ({ v: t.v + Number(x.visites), i: t.i + Number(x.inscriptions), c: t.c + Number(x.candidatures) }), { v: 0, i: 0, c: 0 });
+    const taux = (n, v) => (v ? ` <span class="small">(${(100 * n / v).toFixed(1).replace(".", ",")} %)</span>` : "");
+    const ligne = (x) => `<tr><td>${esc(NOMS_SOURCES[x.provenance] || x.provenance)}</td><td>${x.visites}</td><td>${x.inscriptions}${taux(x.inscriptions, x.visites)}</td><td>${x.candidatures}${taux(x.candidatures, x.visites)}</td></tr>`;
+    const C = (b.data || []).filter(x => x.campagne);
+    $("#provenance").innerHTML = `<div class="tablewrap"><table class="data"><tr><th>Source</th><th>Visites</th><th>Inscriptions alertes</th><th>Candidatures</th></tr>
+      ${L.map(ligne).join("")}<tr><td><b>Total</b></td><td><b>${tot.v}</b></td><td><b>${tot.i}</b></td><td><b>${tot.c}</b></td></tr></table></div>
+      ${C.length ? `<div class="small" style="margin:14px 0 6px">Par publication ou campagne (liens avec utm_campaign)</div><div class="tablewrap"><table class="data"><tr><th>Campagne</th><th>Visites</th><th>Inscriptions</th><th>Candidatures</th></tr>
+      ${C.map(x => `<tr><td>${esc(x.campagne)} <span class="small">${esc(NOMS_SOURCES[x.provenance] || x.provenance)}</span></td><td>${x.visites}</td><td>${x.inscriptions}</td><td>${x.candidatures}</td></tr>`).join("")}</table></div>` : ""}
+      <p class="small">Une visite = un onglet ouvert sur le site, sans cookie ni identifiant. La source d'une inscription ou d'une candidature est celle de la dernière arrivée de la personne depuis un lien ou un moteur de recherche (30 jours au plus). Facebook ouvre souvent les liens sans dire d'où ils viennent : utilise des liens avec utm_source=facebook pour qu'ils comptent bien.</p>`;
+  }
+  document.addEventListener("change", e => { if (e.target && e.target.id === "provJours") rProvenance(); });
+
   function rChiffres(){
     const gc = (window.PJ_CONFIG || {}).goatcounter, gcLien = gc && /^[a-z0-9-]+$/i.test(gc) ? `https://${gc}.goatcounter.com` : "";
     const ext = POSTS.filter(p => p.canal === "externe");
@@ -399,6 +430,7 @@
       ["Embauches déclarées, à confirmer", nb(POSTS, p => p.resultat_declare === "embauche" && p.statut !== "hired"), "Le candidat dit avoir été embauché. Pas encore confirmé."],
       ["Embauches confirmées", nb(POSTS, p => p.statut === "hired"), "Statut « Embauché » mis dans l'admin après confirmation de l'employeur."],
       ["Abonnés aux alertes", nb(CANDS, c => c.actif), "Courriels distincts inscrits aux alertes, toujours actifs."]];
+    rProvenance();
     $("#chiffres").innerHTML = L.map(([t, n, d]) => `<div class="chiffre"><b>${n === null ? "—" : n}</b><div><div class="t">${esc(t)}</div><div class="small">${d}</div></div></div>`).join("");
   }
   document.addEventListener("click", e => {

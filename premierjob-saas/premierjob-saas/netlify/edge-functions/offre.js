@@ -15,6 +15,16 @@ const ANCIENS_HOTES = ["premierjob-saguenay.netlify.app", "premierjob-seven.verc
 export const versSiteOfficiel = (url) =>
   ANCIENS_HOTES.includes(url.hostname) ? Response.redirect(SITE + url.pathname + url.search, 301) : null;
 
+// Villes couvertes, avec l'adresse de leur page (/emplois/<slug>).
+export const VILLES = {
+  chicoutimi: "Chicoutimi",
+  jonquiere: "Jonquière",
+  "la-baie": "La Baie",
+  laterriere: "Laterrière",
+  alma: "Alma",
+};
+const slugVille = (v) => Object.keys(VILLES).find((k) => VILLES[k] === v);
+
 const VALIDITE_JOURS = 30; // une offre non reconfirmée n'est plus annoncée à Google après 30 jours
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -82,6 +92,7 @@ ${indexer ? "" : '<meta name="robots" content="noindex">'}
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/styles.css">
 <script src="/theme.js"></script>
+<script src="/config.js" defer></script><script src="/mesure.js" defer></script>
 ${jsonld ? `<script type="application/ld+json">${json(jsonld)}</script>` : ""}
 </head><body>
 <div class="glow" aria-hidden="true"></div><div class="page">
@@ -133,6 +144,7 @@ export default async (request) => {
     </dl>
     ${o.description ? `<p class="desc">${esc(o.description)}</p>` : ""}
     <div class="cta"><a class="btn" href="/#offre-${esc(o.id)}">Postuler</a><a class="btn ghost" href="/#offres">Voir les autres offres</a></div>
+    ${slugVille(o.ville) ? `<p class="small" style="margin:0"><a href="/emplois/${slugVille(o.ville)}">Autres emplois sans expérience à ${esc(o.ville)}</a> · <a href="/emploi-etudiant">Emploi étudiant au Saguenay</a></p>` : ""}
     <p class="small">Gratuit, sans compte. ${o.offre_publique ? (o.lien ? `Offre reprise du site de ${esc(o.employeur)}. Postule via PremierJob : on présente ta candidature à l'employeur.` : `Offre repérée dans une annonce publique de ${esc(o.employeur)}. Postule via PremierJob : on présente ta candidature à l'employeur.`) : o.candidature_externe ? `Tu postules directement sur le site officiel de ${esc(o.employeur)}.` : "Ta candidature est transmise à l'employeur seulement avec ton accord."}</p>
   </article>`;
   // Toutes les offres publiées sont annoncées à Google Emplois (offres publiques comprises : PremierJob est un site d'emploi tiers).

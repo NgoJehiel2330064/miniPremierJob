@@ -15,7 +15,7 @@ export default async (request) => {
   const fixes = [["/", "daily", "1.0"], ["/employeur.html", "monthly", "0.8"], ["/confidentialite.html", "yearly", "0.3"], ["/conditions.html", "yearly", "0.3"]];
   let offres = [];
   try {
-    const r = await fetch(`${SUPABASE_URL}/rest/v1/offres?statut=eq.published&select=id,publiee_le,verifie_le,titre,type,ville&order=publiee_le.desc&limit=1000`, {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/offres?statut=eq.published&select=id,publiee_le,verifie_le,titre,type,ville,horaires,creneaux_obligatoires,creneaux_souhaites&order=publiee_le.desc&limit=1000`, {
       headers: { apikey: CLE_PUBLIQUE, Authorization: `Bearer ${CLE_PUBLIQUE}` },
     });
     if (r.ok) offres = await r.json();
