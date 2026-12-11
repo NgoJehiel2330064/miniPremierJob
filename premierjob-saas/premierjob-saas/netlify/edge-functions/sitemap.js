@@ -5,10 +5,13 @@
 const SUPABASE_URL = "https://hejkousthfnfckblwkqw.supabase.co";
 const CLE_PUBLIQUE = "sb_publishable_rgYHtZv4yq6S39nzOAhVKQ_RptFXlad";
 import { PAGES } from "./liste.js";
+import { SITE, versSiteOfficiel } from "./offre.js";
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" }[c]));
 
 export default async (request) => {
-  const origin = new URL(request.url).origin;
+  const ancien = versSiteOfficiel(new URL(request.url));
+  if (ancien) return ancien;
+  const origin = SITE; // toujours l'adresse officielle, même si le plan est lu ailleurs
   const fixes = [["/", "daily", "1.0"], ["/employeur.html", "monthly", "0.8"], ["/confidentialite.html", "yearly", "0.3"], ["/conditions.html", "yearly", "0.3"]];
   let offres = [];
   try {

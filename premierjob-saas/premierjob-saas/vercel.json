@@ -7,6 +7,8 @@
   "cleanUrls": false,
   "trailingSlash": false,
   "redirects": [
+    { "source": "/:chemin*", "has": [{ "type": "host", "value": "premierjob-seven.vercel.app" }], "destination": "https://premierjob.ca/:chemin*", "permanent": true },
+    { "source": "/index.html", "destination": "/", "permanent": true },
     { "source": "/employeur.html&:reste*", "destination": "/employeur.html", "permanent": true },
     { "source": "/employeur&:reste*", "destination": "/employeur.html", "permanent": true },
     { "source": "/&:reste*", "destination": "/", "permanent": true }

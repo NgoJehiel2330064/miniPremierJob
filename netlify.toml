@@ -19,6 +19,20 @@
     Referrer-Policy = "strict-origin-when-cross-origin"
     Permissions-Policy = "camera=(), microphone=(), geolocation=()"
 
+# Ancienne adresse Netlify : tout renvoie vers l'adresse officielle (évite les pages en double dans Google).
+# Les pages dynamiques (/o/, /emplois, /sitemap.xml) font la même redirection dans leur fonction.
+[[redirects]]
+  from   = "https://premierjob-saguenay.netlify.app/*"
+  to     = "https://premierjob.ca/:splat"
+  status = 301
+  force  = true
+
+[[redirects]]
+  from   = "/index.html"
+  to     = "/"
+  status = 301
+  force  = true
+
 # Liens collés dans un courriel : Gmail y ajoute parfois « &source=gmail&ust=… » ;
 # on renvoie ces adresses mal formées vers la bonne page au lieu d'afficher une erreur 404.
 [[redirects]]
