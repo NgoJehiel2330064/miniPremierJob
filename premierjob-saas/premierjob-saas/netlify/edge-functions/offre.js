@@ -28,6 +28,17 @@ const slugVille = (v) => Object.keys(VILLES).find((k) => VILLES[k] === v);
 const VALIDITE_JOURS = 30; // une offre non reconfirmée n'est plus annoncée à Google après 30 jours
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+// Coupe un texte à `max` caractères sans couper un mot, avec « … » à la fin.
+// Google tronque les titres (~60-65 car.) et les descriptions (~155-160 car.) trop longs.
+export function couper(texte, max) {
+  const t = String(texte ?? "").replace(/\s+/g, " ").trim();
+  if (t.length <= max) return t;
+  const coupe = t.slice(0, max - 1);
+  const espace = coupe.lastIndexOf(" ");
+  return (espace > max * 0.6 ? coupe.slice(0, espace) : coupe).replace(/[\s·,;:.(-]+$/, "") + "…";
+}
+export const TITRE_MAX = 65, DESC_MAX = 155;
 const JOURS = { lun: "lundi", mar: "mardi", mer: "mercredi", jeu: "jeudi", ven: "vendredi", sam: "samedi", dim: "dimanche" };
 const MOMENTS = { jour: "jour", soir: "soir", nuit: "nuit" };
 const creneau = (k) => { const [j, m] = String(k).split("-"); return `${JOURS[j] || j} ${MOMENTS[m] || m}`; };
@@ -78,6 +89,7 @@ export function jobPosting(o, page) {
 const json = (x) => JSON.stringify(x).replace(/</g, "\\u003c");
 
 export function gabarit({ titre, desc, page, origin, corps, jsonld, indexer }) {
+  desc = couper(desc, DESC_MAX);
   return `<!DOCTYPE html><html lang="fr-CA"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${esc(titre)}</title><meta name="description" content="${esc(desc)}">
@@ -128,8 +140,10 @@ export default async (request) => {
     });
   }
 
-  const titre = `${o.titre} · ${o.employeur} (${o.ville})`;
-  const desc = `Sans expérience exigée · ${o.type}${o.salaire ? " · " + o.salaire : ""}. ${String(o.description || "").slice(0, 120)}`;
+  // Titre de l'onglet et de Google : poste · employeur (ville), raccourci si trop long.
+  const titre = [`${o.titre} · ${o.employeur} (${o.ville})`, `${o.titre} · ${o.employeur}`, `${o.titre} (${o.ville})`]
+    .find((t) => t.length <= TITRE_MAX) || couper(o.titre, TITRE_MAX);
+  const desc = `Sans expérience exigée · ${o.type}${o.salaire ? " · " + o.salaire : ""}. ${o.description || ""}`;
   const req = (o.creneaux_obligatoires || []).map(creneau), ideal = (o.creneaux_souhaites || []).map(creneau);
   const ligne = (k, v) => (v ? `<dt>${k}</dt><dd>${esc(v)}</dd>` : "");
   const corps = `<article class="offre-carte">
