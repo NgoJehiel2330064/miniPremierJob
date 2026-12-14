@@ -21,6 +21,11 @@
   .auth{max-width:440px;width:100%}
   .auth form{display:grid;gap:14px}
   .liens{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px}
+  .champ-pass{display:grid;gap:6px}
+  .liens.oubli{justify-content:flex-end}
+  .liens.oubli button{font-size:13px}
+  .sep{display:block;width:100%;height:0;border:0;border-top:1px solid var(--line-2);margin:6px 0 0;padding:0}
+  .pas-compte{margin:0;text-align:center;color:var(--muted);font-size:14px}
   .liens button{background:none;border:0;padding:0;color:var(--accent-ink);font:500 14px var(--sans);cursor:pointer;text-decoration:underline}
   .tete{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
   .tete .qui{color:var(--muted);font-size:14px}
@@ -57,9 +62,14 @@
     <div class="formcard">
       <form id="fConnexion" novalidate>
         <label for="cEmail">Courriel<input type="email" id="cEmail" autocomplete="email" inputmode="email" required></label>
-        <label for="cPass">Mot de passe<input type="password" id="cPass" autocomplete="current-password" required></label>
+        <div class="champ-pass">
+          <label for="cPass">Mot de passe<input type="password" id="cPass" autocomplete="current-password" required></label>
+          <div class="liens oubli"><button type="button" data-vue="oubli">Mot de passe oublié?</button></div>
+        </div>
         <button class="btn" type="submit">Se connecter</button>
-        <div class="liens"><button type="button" data-vue="inscription">Créer un compte</button><button type="button" data-vue="oubli">Mot de passe oublié?</button></div>
+        <div class="sep" role="separator"></div>
+        <p class="pas-compte">Pas encore de compte ?</p>
+        <button class="btn ghost" type="button" data-vue="inscription">Créer un compte employeur</button>
       </form>
       <form id="fInscription" novalidate hidden>
         <p class="small" style="margin:0">Utilisez le courriel avec lequel vous recevez nos candidatures : vos offres y seront reliées automatiquement.</p>
@@ -210,7 +220,7 @@
 
   async function afficher(msgOk) {
     const { data: { session } } = await sb.auth.getSession();
-    if (!session) return vueAuth("connexion", !!$("#authMsg").textContent);
+    if (!session) return vueAuth(location.hash === "#inscription" ? "inscription" : "connexion", !!$("#authMsg").textContent);
     if (enRecup) return vueAuth("nouveau", true);
     $("#vueAuth").hidden = true; $("#vueTableau").hidden = false;
     $("#quiEmail").textContent = session.user.email;
@@ -388,6 +398,10 @@
     if (ev === "PASSWORD_RECOVERY") { enRecup = true; vueAuth("nouveau"); }
     if (ev === "USER_UPDATED" && enRecup) { enRecup = false; }
     if (ev === "SIGNED_OUT") vueAuth("connexion");
+  });
+  // Lien direct vers l'inscription (ex. dans nos courriels) : espace.html#inscription
+  window.addEventListener("hashchange", () => {
+    if (location.hash === "#inscription" && !$("#vueAuth").hidden) vueAuth("inscription");
   });
   if (/error_description=/.test(location.hash)) {
     const p = new URLSearchParams(location.hash.slice(1));
