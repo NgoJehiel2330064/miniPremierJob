@@ -33,7 +33,7 @@
 <nav class="nav">
   <div class="wrap">
     <a class="logo" href="/"><span class="mark">P</span>PremierJob <small>Employeurs</small></a>
-    <div class="navlinks"><a class="link" href="/">Voir les offres</a></div>
+    <div class="navlinks"><a class="link" href="/">Voir les offres</a><a class="link" href="espace.html">Espace employeur</a></div>
   </div>
 </nav>
 
@@ -123,6 +123,8 @@
   const $ = (s) => document.querySelector(s);
   { const m = (window.PJ_CONFIG || {}).contactEmail || ""; $("#contactTxt").textContent = m; $("#contactTxt").href = "mailto:" + m; }
   PJ.remplirVilles($("#ville"));
+  // Employeur connecté à son espace : son courriel de compte relie l'offre à son espace.
+  try { PJ.client().auth.getSession().then(({ data }) => { const em = data && data.session && data.session.user.email; if (em && !$("#contact_courriel").value) $("#contact_courriel").value = em; }); } catch (e) {}
   PJ.TYPES.forEach(t => $("#type").add(new Option(t, t)));
   $("#type").value = "Temps partiel";
   let grille = PJ.grilleOffre($("#grille"));
