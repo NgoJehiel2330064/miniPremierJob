@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f8f7f4">
+<meta name="robots" content="noindex">
+<title>Espace employeur · PremierJob Saguenay</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ff6363'/%3E%3Cstop offset='1' stop-color='%23ffb347'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='url(%23g)'/%3E%3Ctext x='16' y='22' font-family='Arial' font-weight='700' font-size='17' text-anchor='middle' fill='%231a0b0b'%3EP%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script src="theme.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<style>
+  .esp{padding-block:40px 60px;display:grid;gap:22px}
+  .esp h1{font-size:clamp(2rem,6vw,3rem);margin:0}
+  .auth{max-width:440px;width:100%}
+  .auth form{display:grid;gap:14px}
+  .liens{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px}
+  .liens button{background:none;border:0;padding:0;color:var(--accent-ink);font:500 14px var(--sans);cursor:pointer;text-decoration:underline}
+  .tete{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+  .tete .qui{color:var(--muted);font-size:14px}
+  .offres{display:grid;gap:14px}
+  .offre h3{margin:0;font-size:18px}
+  .offre .meta{display:flex;flex-wrap:wrap;gap:6px 12px;color:var(--muted);font-size:13.5px}
+  .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+  .cands{display:grid;gap:10px;margin-top:6px}
+  .cand{border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:6px;background:var(--panel-solid)}
+  .cand .nom{font-weight:600}
+  .cand .ligne{font-size:14px;color:var(--muted)}
+  .cand .ligne a{color:var(--ink)}
+  .cand .pres{font-size:14px;white-space:pre-wrap;background:var(--raise);border-radius:8px;padding:8px 10px}
+  .modif{display:grid;gap:12px;margin-top:6px;border-top:1px solid var(--line);padding-top:12px}
+  .vide{color:var(--muted);font-size:15px}
+  @media (max-width:520px){ .actions .btn{flex:1 1 calc(50% - 8px)} }
+</style>
+</head>
+<body>
+<div class="glow" aria-hidden="true"></div>
+<div class="page">
+<nav class="nav">
+  <div class="wrap">
+    <a class="logo" href="/"><span class="mark">P</span>PremierJob <small>Employeurs</small></a>
+    <div class="navlinks"><a class="link" href="employeur.html">Afficher un poste</a></div>
+  </div>
+</nav>
+
+<main class="wrap esp">
+  <!-- Connexion / inscription / mot de passe -->
+  <section id="vueAuth" class="auth" hidden>
+    <h1 id="authTitre">Espace employeur</h1>
+    <p class="lead" id="authIntro" style="margin:6px 0 18px">Retrouvez vos offres et vos candidats, fermez un poste comblé ou modifiez une annonce, sans passer par nous.</p>
+    <div class="formcard">
+      <form id="fConnexion" novalidate>
+        <label for="cEmail">Courriel<input type="email" id="cEmail" autocomplete="email" inputmode="email" required></label>
+        <label for="cPass">Mot de passe<input type="password" id="cPass" autocomplete="current-password" required></label>
+        <button class="btn" type="submit">Se connecter</button>
+        <div class="liens"><button type="button" data-vue="inscription">Créer un compte</button><button type="button" data-vue="oubli">Mot de passe oublié?</button></div>
+      </form>
+      <form id="fInscription" novalidate hidden>
+        <p class="small" style="margin:0">Utilisez le courriel avec lequel vous recevez nos candidatures : vos offres y seront reliées automatiquement.</p>
+        <label for="iEmail">Courriel professionnel<input type="email" id="iEmail" autocomplete="email" inputmode="email" required></label>
+        <label for="iPass">Mot de passe <span class="opt">(8 caractères minimum)</span><input type="password" id="iPass" autocomplete="new-password" minlength="8" required></label>
+        <label class="consent" for="iCond"><input type="checkbox" id="iCond" required><span>J'accepte les <a href="conditions.html">conditions d'utilisation</a> et je m'engage à utiliser les coordonnées des candidats seulement pour ce recrutement.</span></label>
+        <button class="btn" type="submit">Créer mon compte</button>
+        <div class="liens"><button type="button" data-vue="connexion">J'ai déjà un compte</button></div>
+      </form>
+      <form id="fOubli" novalidate hidden>
+        <p class="small" style="margin:0">Indiquez votre courriel : vous recevrez un lien pour choisir un nouveau mot de passe.</p>
+        <label for="oEmail">Courriel<input type="email" id="oEmail" autocomplete="email" inputmode="email" required></label>
+        <button class="btn" type="submit">Recevoir le lien</button>
+        <div class="liens"><button type="button" data-vue="connexion">Retour à la connexion</button></div>
+      </form>
+      <form id="fNouveau" novalidate hidden>
+        <label for="nPass">Nouveau mot de passe <span class="opt">(8 caractères minimum)</span><input type="password" id="nPass" autocomplete="new-password" minlength="8" required></label>
+        <button class="btn" type="submit">Enregistrer</button>
+      </form>
+      <div id="authMsg" role="status" style="margin-top:12px"></div>
+    </div>
+  </section>
+
+  <!-- Tableau de bord -->
+  <section id="vueTableau" hidden>
+    <div class="tete">
+      <div>
+        <h1>Vos offres</h1>
+        <div class="qui">Connecté avec <b id="quiEmail"></b></div>
+      </div>
+      <div class="actions">
+        <a class="btn" href="employeur.html">Publier une offre</a>
+        <button class="btn ghost" type="button" id="deconnexion">Se déconnecter</button>
+      </div>
+    </div>
+    <div id="tabMsg" role="status" style="margin-top:14px"></div>
+    <div class="offres" id="offres" style="margin-top:16px"></div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>Une question? Écrivez-nous : <a id="contactTxt" href="#"></a>.</div>
+    <div>PremierJob · <a href="/">Offres</a> · <a href="confidentialite.html">Confidentialité</a> · <a href="conditions.html">Conditions</a></div>
+  </div>
+</footer>
+</div>
+
+<script>
+(function(){
+  const $ = (s, r = document) => r.querySelector(s);
+  const esc = PJ.esc;
+  const SITE = location.origin;
+  const FN_REPONSE = (window.PJ_CONFIG || {}).supabaseUrl + "/functions/v1/reponse";
+  { const m = (window.PJ_CONFIG || {}).contactEmail || ""; $("#contactTxt").textContent = m; $("#contactTxt").href = "mailto:" + m; }
+
+  let sb;
+  try { sb = PJ.client(); } catch (e) { document.body.insertAdjacentHTML("afterbegin", `<p class="msg err">${esc(PJ.configMessage(e))}</p>`); return; }
+
+  // ---------- Messages ----------
+  const dire = (el, cls, t) => {
+    const base = el.dataset.base ?? (el.dataset.base = el.className);
+    el.className = [base, cls ? "msg " + cls : ""].join(" ").trim(); el.textContent = t || "";
+  };
+  const authMsg = (c, t) => dire($("#authMsg"), c, t);
+  const tabMsg = (c, t) => dire($("#tabMsg"), c, t);
+  const erreur = (e, def) => PJ.messageErreur(e, def);
+  const traduireAuth = (e) => {
+    const m = (e && e.message) || "";
+    if (/Invalid login credentials/i.test(m)) return "Courriel ou mot de passe incorrect.";
+    if (/Email not confirmed/i.test(m)) return "Votre courriel n'est pas encore confirmé : cliquez sur le lien reçu par courriel (vérifiez les indésirables).";
+    if (/already registered|already been registered/i.test(m)) return "Un compte existe déjà avec ce courriel. Connectez-vous ou utilisez « Mot de passe oublié ».";
+    if (/Password should be|at least/i.test(m)) return "Le mot de passe doit contenir au moins 8 caractères.";
+    if (/rate limit|too many/i.test(m)) return "Trop de tentatives. Patientez quelques minutes, puis réessayez.";
+    return erreur(e, "Une erreur est survenue. Réessayez dans un moment.");
+  };
+
+  // ---------- Vues d'authentification ----------
+  const FORMS = { connexion: "#fConnexion", inscription: "#fInscription", oubli: "#fOubli", nouveau: "#fNouveau" };
+  const TITRES = { connexion: "Espace employeur", inscription: "Créer un compte employeur", oubli: "Mot de passe oublié", nouveau: "Nouveau mot de passe" };
+  function vueAuth(nom, garderMsg) {
+    $("#vueTableau").hidden = true; $("#vueAuth").hidden = false;
+    Object.entries(FORMS).forEach(([k, s]) => { $(s).hidden = k !== nom; });
+    $("#authTitre").textContent = TITRES[nom];
+    $("#authIntro").hidden = nom !== "connexion" && nom !== "inscription";
+    if (!garderMsg) authMsg();
+  }
+  document.querySelectorAll("[data-vue]").forEach(b => b.addEventListener("click", () => vueAuth(b.dataset.vue)));
+  const occupe = (form, oui) => form.querySelectorAll("button,input").forEach(x => { x.disabled = oui; });
+  const courrielOk = (v) => /^\S+@\S+\.\S+$/.test(v);
+
+  $("#fConnexion").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const email = $("#cEmail").value.trim(), password = $("#cPass").value;
+    if (!courrielOk(email) || !password) return authMsg("err", "Indiquez votre courriel et votre mot de passe.");
+    occupe(e.target, true);
+    const { error } = await sb.auth.signInWithPassword({ email, password });
+    occupe(e.target, false);
+    if (error) return authMsg("err", traduireAuth(error));
+    afficher();
+  });
+
+  $("#fInscription").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const email = $("#iEmail").value.trim(), password = $("#iPass").value;
+    if (!courrielOk(email)) return authMsg("err", "Ce courriel ne semble pas valide.");
+    if (password.length < 8) return authMsg("err", "Le mot de passe doit contenir au moins 8 caractères.");
+    if (!$("#iCond").checked) return authMsg("err", "Acceptez les conditions pour créer votre compte.");
+    occupe(e.target, true);
+    const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: SITE + "/espace.html" } });
+    occupe(e.target, false);
+    if (error) return authMsg("err", traduireAuth(error));
+    if (data && data.session) return afficher();
+    vueAuth("connexion", true); $("#cEmail").value = email;
+    authMsg("ok", `Presque fini! Nous avons envoyé un lien de confirmation à ${email}. Cliquez dessus pour activer votre compte (vérifiez aussi les indésirables).`);
+  });
+
+  $("#fOubli").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const email = $("#oEmail").value.trim();
+    if (!courrielOk(email)) return authMsg("err", "Ce courriel ne semble pas valide.");
+    occupe(e.target, true);
+    const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: SITE + "/espace.html" });
+    occupe(e.target, false);
+    if (error) return authMsg("err", traduireAuth(error));
+    authMsg("ok", "Si un compte existe pour ce courriel, un lien vient d'être envoyé. Vérifiez aussi les indésirables.");
+  });
+
+  $("#fNouveau").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const password = $("#nPass").value;
+    if (password.length < 8) return authMsg("err", "Le mot de passe doit contenir au moins 8 caractères.");
+    occupe(e.target, true);
+    const { error } = await sb.auth.updateUser({ password });
+    occupe(e.target, false);
+    if (error) return authMsg("err", traduireAuth(error));
+    enRecup = false; history.replaceState(null, "", location.pathname);
+    afficher("Mot de passe enregistré.");
+  });
+
+  $("#deconnexion").addEventListener("click", async () => { await sb.auth.signOut(); vueAuth("connexion"); });
+
+  // ---------- Tableau de bord ----------
+  const BADGE = { published: "ok", pending: "wait", paused: "wait", closed: "pub" };
+  const LIB_OFFRE = { published: "En ligne", pending: "En validation", paused: "Suspendue", closed: "Fermée" };
+  const LIB_CAND = { received: "Nouveau", forwarded: "À contacter", interview: "Entrevue", hired: "Embauché(e)", rejected: "Pas retenu(e)", intent: "Nouveau", declared: "Nouveau" };
+  let enRecup = false;
+
+  async function afficher(msgOk) {
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) return vueAuth("connexion", !!$("#authMsg").textContent);
+    if (enRecup) return vueAuth("nouveau", true);
+    $("#vueAuth").hidden = true; $("#vueTableau").hidden = false;
+    $("#quiEmail").textContent = session.user.email;
+    tabMsg(msgOk ? "ok" : "", msgOk || "");
+    await chargerOffres();
+  }
+
+  async function chargerOffres() {
+    const box = $("#offres");
+    box.innerHTML = '<p class="vide">Chargement…</p>';
+    const { data, error } = await sb.rpc("pj_emp_mes_offres");
+    if (error) { box.innerHTML = ""; return tabMsg("err", erreur(error, "Impossible de charger vos offres. Réessayez dans un moment.")); }
+    if (!data || !data.length) {
+      const m = esc((window.PJ_CONFIG || {}).contactEmail || "");
+      box.innerHTML = `<div class="card"><p class="vide" style="margin:0">Aucune offre n'est encore reliée à <b>${esc($("#quiEmail").textContent)}</b>.</p>
+        <p class="small" style="margin:0">Vos offres apparaissent ici quand leur courriel de contact est celui de votre compte. Publiez un poste, ou écrivez-nous à <a href="mailto:${m}">${m}</a> si vos offres utilisent une autre adresse.</p>
+        <div class="actions"><a class="btn" href="employeur.html">Publier une offre</a></div></div>`;
+      return;
+    }
+    box.innerHTML = "";
+    data.forEach(o => box.appendChild(carteOffre(o)));
+  }
+
+  function carteOffre(o) {
+    const el = document.createElement("article");
+    el.className = "card offre";
+    const ouverte = ["published", "paused", "pending"].includes(o.statut);
+    el.innerHTML = `
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between">
+        <h3>${esc(o.titre)}</h3><span class="badge ${BADGE[o.statut] || "pub"}">${esc(LIB_OFFRE[o.statut] || o.statut)}</span>
+      </div>
+      <div class="meta"><span>${esc(o.employeur || "")}</span><span>${esc(o.lieu || o.ville || "")}</span>${o.salaire ? `<span>${esc(o.salaire)}</span>` : ""}<span>Publiée le ${esc(PJ.fmtDate(o.created_at))}</span></div>
+      ${o.statut === "pending" ? '<p class="small" style="margin:0">Notre équipe valide cette offre (sous 24 h ouvrables) avant qu\'elle apparaisse sur le site.</p>' : ""}
+      <div class="actions">
+        <button class="btn ${o.nb_candidats ? "" : "ghost"} sm" data-a="cands">${o.nb_candidats ? `Voir les candidats (${o.nb_candidats})` : "Aucun candidat pour l'instant"}</button>
+        ${ouverte ? `<button class="btn ghost sm" data-a="modif">Modifier</button>
+        <button class="btn ghost sm" data-a="comble">Poste comblé</button>
+        <button class="btn danger sm" data-a="retire">Retirer l'offre</button>` : ""}
+      </div>
+      <div class="zone"></div>`;
+    const zone = $(".zone", el);
+    const btnCands = $('[data-a="cands"]', el);
+    if (!o.nb_candidats) btnCands.disabled = true;
+    btnCands.addEventListener("click", () => zone.dataset.vue === "cands" ? vider(zone) : afficherCandidats(o, zone));
+    const bm = $('[data-a="modif"]', el); if (bm) bm.addEventListener("click", () => zone.dataset.vue === "modif" ? vider(zone) : formModif(o, zone));
+    const bc = $('[data-a="comble"]', el); if (bc) bc.addEventListener("click", () => fermer(o, "comble"));
+    const br = $('[data-a="retire"]', el); if (br) br.addEventListener("click", () => fermer(o, "retire"));
+    return el;
+  }
+  const vider = (zone) => { zone.innerHTML = ""; zone.dataset.vue = ""; };
+
+  async function fermer(o, motif) {
+    const q = motif === "comble"
+      ? `Le poste « ${o.titre} » est comblé? L'offre sera retirée du site tout de suite.`
+      : `Retirer l'offre « ${o.titre} » du site? Elle ne sera plus visible.`;
+    if (!confirm(q)) return;
+    const { error } = await sb.rpc("pj_emp_fermer_offre", { p_offre: o.id, p_motif: motif });
+    if (error) return tabMsg("err", erreur(error, "La modification n'a pas fonctionné. Réessayez."));
+    tabMsg("ok", motif === "comble" ? "Bravo pour l'embauche! L'offre est retirée du site." : "L'offre est retirée du site.");
+    chargerOffres();
+  }
+
+  // ---------- Candidats ----------
+  async function afficherCandidats(o, zone) {
+    zone.dataset.vue = "cands";
+    zone.innerHTML = '<p class="vide">Chargement des candidats…</p>';
+    const { data, error } = await sb.rpc("pj_emp_candidats", { p_offre: o.id });
+    if (error) { zone.innerHTML = `<p class="msg err">${esc(erreur(error, "Impossible de charger les candidats."))}</p>`; return; }
+    if (!data || !data.length) { zone.innerHTML = '<p class="vide">Aucun candidat pour l\'instant.</p>'; return; }
+    zone.innerHTML = '<div class="cands"></div>';
+    const box = $(".cands", zone);
+    data.forEach(c => box.appendChild(carteCandidat(o, c)));
+  }
+
+  function carteCandidat(o, c) {
+    const el = document.createElement("div");
+    el.className = "cand";
+    const nom = `${c.prenom || ""} ${c.nom || ""}`.trim();
+    const tel = String(c.telephone || "");
+    const dispos = (c.dispos || []).map(PJ.nomCreneau).join(", ");
+    const statut = LIB_CAND[c.statut] || PJ.CAND_STATUTS[c.statut] || c.statut;
+    el.innerHTML = `
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between">
+        <span class="nom">${esc(nom)}</span><span class="badge ${c.statut === "hired" ? "ok" : c.statut === "rejected" ? "pub" : "wait"}">${esc(statut)}</span>
+      </div>
+      <div class="ligne">${tel ? `<a href="tel:${esc(tel.replace(/[^\d+]/g, ""))}">${esc(tel)}</a> · ` : ""}${c.courriel ? `<a href="mailto:${esc(c.courriel)}">${esc(c.courriel)}</a>` : ""}</div>
+      <div class="ligne">${esc([c.ville, PJ.TRANSPORTS[c.transport] || c.transport].filter(Boolean).join(" · "))}</div>
+      ${dispos ? `<div class="ligne">Disponible : ${esc(dispos)}</div>` : ""}
+      ${c.message ? `<div class="pres">${esc(c.message)}</div>` : ""}
+      <div class="ligne">Candidature du ${esc(PJ.fmtDate(c.created_at))}</div>
+      <div class="actions">
+        ${c.a_cv ? '<button class="btn ghost sm" data-a="cv">Télécharger le CV</button>' : '<span class="small">Pas de CV joint</span>'}
+      </div>
+      <div class="actions">
+        <button class="btn ghost sm" data-r="appele">Appelé / entrevue</button>
+        <button class="btn ghost sm" data-r="embauche">Embauché(e)</button>
+        <button class="btn ghost sm" data-r="pas_retenu">Pas retenu(e)</button>
+      </div>
+      <div class="m" role="status"></div>`;
+    const m = $(".m", el);
+    const bcv = $('[data-a="cv"]', el);
+    if (bcv) bcv.addEventListener("click", async () => {
+      bcv.disabled = true;
+      const { data, error } = await sb.storage.from("cvs").createSignedUrl(c.cv_path, 120, { download: `CV-${nom.replace(/[^\p{L}\d -]/gu, "").trim() || "candidat"}` });
+      bcv.disabled = false;
+      if (error || !data) return dire(m, "err", "Le CV n'a pas pu être ouvert. Réessayez dans un moment.");
+      location.href = data.signedUrl;
+    });
+    const LIB = { appele: "appelé(e) ou en entrevue", embauche: "embauché(e)", pas_retenu: "pas retenu(e)" };
+    el.querySelectorAll("[data-r]").forEach(b => b.addEventListener("click", async () => {
+      const r = b.dataset.r;
+      if (!confirm(`Confirmer : ${nom} est ${LIB[r]}?` + (r === "pas_retenu" ? "\n\nLa personne recevra un court message pour l'en informer." : ""))) return;
+      el.querySelectorAll("[data-r]").forEach(x => { x.disabled = true; });
+      try {
+        const j = await sb.rpc("pj_emp_jeton", { p_candidature: c.id });
+        if (j.error) throw j.error;
+        const rep = await fetch(FN_REPONSE, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ j: j.data, r }) });
+        const d = await rep.json().catch(() => ({}));
+        if (!rep.ok || !d.ok) throw new Error("reponse");
+        dire(m, "ok", "Merci, c'est noté. La personne a ainsi une réponse.");
+        const nouv = { appele: "interview", embauche: "hired", pas_retenu: "rejected" }[r];
+        const badge = $(".badge", el); badge.textContent = LIB_CAND[nouv]; badge.className = "badge " + (nouv === "hired" ? "ok" : nouv === "rejected" ? "pub" : "wait");
+      } catch (err) {
+        dire(m, "err", erreur(err, "La réponse n'a pas pu être enregistrée. Réessayez."));
+      } finally { el.querySelectorAll("[data-r]").forEach(x => { x.disabled = false; }); }
+    }));
+    return el;
+  }
+
+  // ---------- Modification ----------
+  function formModif(o, zone) {
+    zone.dataset.vue = "modif";
+    zone.innerHTML = `
+      <form class="modif" novalidate>
+        <label>Poste<input name="titre" maxlength="120" value="${esc(o.titre || "")}"></label>
+        <div class="grid2">
+          <label>Lieu de travail<input name="lieu" maxlength="160" value="${esc(o.lieu || "")}"></label>
+          <label>Salaire<input name="salaire" maxlength="60" value="${esc(o.salaire || "")}"></label>
+        </div>
+        <label>Description<textarea name="description" maxlength="1500" rows="6">${esc(o.description || "")}</textarea></label>
+        <label>Permis ou qualifications obligatoires <span class="opt">(facultatif)</span><textarea name="qualification" maxlength="1000" rows="3">${esc(o.qualification || "")}</textarea></label>
+        <div class="grid2">
+          <label>Nombre de postes<input name="nb_postes" type="number" min="1" max="50" value="${esc(o.nb_postes || 1)}" inputmode="numeric"></label>
+          <label>Date limite <span class="opt">(facultatif)</span><input name="date_limite" type="date" value="${esc(o.date_limite || "")}"></label>
+        </div>
+        <p class="small" style="margin:0">Vos changements sont vérifiés par notre équipe (sous 24 h ouvrables). Pendant ce temps, l'offre n'est plus visible sur le site.</p>
+        <div class="fm" role="status"></div>
+        <div class="actions"><button class="btn sm" type="submit">Envoyer les changements</button><button class="btn ghost sm" type="button" data-a="annuler">Annuler</button></div>
+      </form>`;
+    const f = $("form", zone), fm = $(".fm", zone);
+    $('[data-a="annuler"]', zone).addEventListener("click", () => vider(zone));
+    f.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const v = (n) => f[n].value.trim();
+      if (v("titre").length < 3) return dire(fm, "err", "Indiquez le nom du poste.");
+      if (v("description").length < 15) return dire(fm, "err", "Décrivez le poste en une ou deux phrases.");
+      const exige = PJ.experienceExigee([v("titre"), v("description"), v("qualification")].join(" "));
+      if (exige) return dire(fm, "err", `« ${exige} » : PremierJob accepte seulement les postes sans expérience exigée. Retirez cette exigence pour continuer.`);
+      if (f.date_limite.value && f.date_limite.value < PJ.today()) return dire(fm, "err", "La date limite est déjà passée.");
+      const nb = parseInt(f.nb_postes.value, 10);
+      const p = { titre: v("titre"), lieu: v("lieu"), salaire: v("salaire"), description: v("description"),
+                  qualification: v("qualification"), nb_postes: nb >= 1 && nb <= 50 ? String(nb) : "", date_limite: f.date_limite.value || "" };
+      f.querySelectorAll("button,input,textarea").forEach(x => { x.disabled = true; });
+      const { error } = await sb.rpc("pj_emp_modifier_offre", { p_offre: o.id, p });
+      f.querySelectorAll("button,input,textarea").forEach(x => { x.disabled = false; });
+      if (error) return dire(fm, "err", erreur(error, "Les changements n'ont pas pu être envoyés. Réessayez."));
+      tabMsg("ok", "Changements reçus. Notre équipe les vérifie, puis l'offre revient en ligne.");
+      chargerOffres();
+    });
+  }
+
+  // ---------- Démarrage ----------
+  if (/type=recovery/.test(location.hash)) enRecup = true;
+  sb.auth.onAuthStateChange((ev) => {
+    if (ev === "PASSWORD_RECOVERY") { enRecup = true; vueAuth("nouveau"); }
+    if (ev === "USER_UPDATED" && enRecup) { enRecup = false; }
+    if (ev === "SIGNED_OUT") vueAuth("connexion");
+  });
+  if (/error_description=/.test(location.hash)) {
+    const p = new URLSearchParams(location.hash.slice(1));
+    vueAuth("connexion", true);
+    authMsg("err", /expired/i.test(p.get("error_description") || "") ? "Ce lien a expiré. Connectez-vous ou demandez un nouveau lien." : "Ce lien n'est plus valide. Connectez-vous ou demandez un nouveau lien.");
+    history.replaceState(null, "", location.pathname);
+  } else {
+    afficher();
+  }
+})();
+</script>
+</body>
+</html>
