@@ -156,7 +156,8 @@
       <label for="o_debut">Date de début<input id="o_debut" name="date_debut" type="date"></label>
       <label for="o_limite">Date limite pour postuler <span class="opt">(facultatif)</span><input id="o_limite" name="date_limite" type="date"></label>
     </div>
-    <fieldset><legend>Quarts <span class="opt"><span class="g req">R</span> requis · <span class="g ideal">I</span> idéal</span></legend><div class="avail"><table id="o_grille"></table></div></fieldset>
+    <fieldset><legend>Quarts <span class="opt"><span class="g req">R</span> requis · <span class="g ideal">I</span> idéal</span></legend><div class="avail" id="o_grilleBloc"><table id="o_grille"></table></div>
+      <label class="consent" for="o_dispos" style="margin-top:8px"><input type="checkbox" id="o_dispos"><span><b>Disponibilités à confirmer avec l'employeur</b> : l'annonce ne précise pas les horaires. Le candidat voit « Les disponibilités recherchées sont à confirmer avec l'employeur. », sans résultat de compatibilité, et peut postuler normalement.</span></label></fieldset>
     <label for="o_description">Description du poste<textarea id="o_description" name="description" maxlength="1500"></textarea></label>
     <label for="o_qualification">Permis ou qualifications obligatoires <span class="opt">(une exigence par ligne, 1000 caractères)</span><textarea id="o_qualification" name="qualification" maxlength="1000" rows="3" placeholder="Une exigence par ligne. Ex. :&#10;- Permis de conduire classe 5&#10;- Formation SIMDUT (donnée sur place)&#10;- Capable de soulever 25 kg"></textarea></label>
     <div id="o_alerte" role="status"></div>
@@ -370,7 +371,7 @@
       items.push(`<div class="todo-item"><div><div class="t">${o.prospection === "rappeler" ? "Rappeler" : "Appeler"} ${esc(o.employeur)} : « ${esc(o.titre)} »</div><div class="s">Offre repérée · confirmer qu'elle existe et proposer la publication gratuite${o.contact_tel ? " · " + esc(o.contact_tel) : ""}</div></div><div class="actions">${o.contact_tel ? `<a class="btn ghost sm" href="tel:${esc(o.contact_tel.replace(/[^\d+]/g, ""))}">Appeler</a>` : ""}<button class="btn sm" data-ouvrir-offre="${o.id}" data-edit="1">Mettre à jour</button></div></div>`));
     OFFRES.filter(o => o.statut === "pending" && !["a_appeler","rappeler","plus_disponible","refus"].includes(o.prospection)).forEach(o => items.push(`<div class="todo-item"><div><div class="t">Valider l'offre « ${esc(o.titre)} »</div><div class="s">${esc(o.employeur)} · reçue il y a ${ancienJours(o.created_at)} j${o.alerte_experience ? ` · <span style="color:var(--danger)">${esc(o.alerte_experience)}</span>` : ""}</div></div><button class="btn sm" data-ouvrir-offre="${o.id}" data-edit="1">Vérifier</button></div>`));
     POSTS.filter(p => p.statut === "received").slice().reverse().forEach(p => { const o = offreDe(p.offre_id); const f = o ? PJ.jumelerV2(o, p) : null;
-      items.push(`<div class="todo-item"><div><div class="t">Nouvelle candidature : ${esc(nomComplet(p))}</div><div class="s">${o ? esc(o.titre) + " · " + esc(o.employeur) : "Offre supprimée"} · il y a ${ancienJours(p.created_at)} j · ${f ? (f.compatible ? '<span style="color:var(--go)">horaire compatible</span>' : '<span style="color:var(--danger)">horaire incomplet</span>') : ""}</div></div><button class="btn sm" data-ouvrir-offre="${p.offre_id}">Ouvrir le dossier</button></div>`); });
+      items.push(`<div class="todo-item"><div><div class="t">Nouvelle candidature : ${esc(nomComplet(p))}</div><div class="s">${o ? esc(o.titre) + " · " + esc(o.employeur) : "Offre supprimée"} · il y a ${ancienJours(p.created_at)} j · ${f ? (f.inconnu ? "horaires à confirmer avec l'employeur" : f.compatible ? '<span style="color:var(--go)">horaire compatible</span>' : '<span style="color:var(--danger)">horaire incomplet</span>') : ""}</div></div><button class="btn sm" data-ouvrir-offre="${p.offre_id}">Ouvrir le dossier</button></div>`); });
     // Formulaire de l'employeur : noms à signaler (regroupés par offre)
     OFFRES.filter(o => o.candidature_externe && ["published","paused"].includes(o.statut)).forEach(o => {
       const n = POSTS.filter(p => p.offre_id === o.id && ["intent","declared"].includes(p.statut)).length;
@@ -553,6 +554,7 @@
     f.nb_postes.value = o ? (o.nb_postes || 1) : 1; f.date_debut.value = o ? (o.date_debut || "") : ""; f.date_limite.value = o ? (o.date_limite || "") : "";
     if (!o) { f.ville.value = "Chicoutimi"; f.type.value = "Temps partiel"; f.reception.value = "courriel"; }
     grille = PJ.grilleOffre($("#o_grille"), o ? o.creneaux_obligatoires : [], o ? o.creneaux_souhaites : []);
+    $("#o_dispos").checked = !!(o && o.dispos_a_confirmer); majDispos();
     const deja = o && o.statut === "published";
     ["v1","v2","v3"].forEach(id => { $("#" + id).checked = !!deja; });
     $("#btnPublier").textContent = deja ? "Enregistrer (reste publiée)" : "Enregistrer et publier";
@@ -566,6 +568,12 @@
       : "L'employeur m'a confirmé qu'<b>aucune expérience professionnelle préalable</b> n'est exigée.";
   }
   $("#o_publique").addEventListener("change", majV1);
+  // Horaires inconnus : la grille est ignorée (gardée à l'écran, grisée, si on décoche la case).
+  function majDispos(){ const b = $("#o_grilleBloc"), x = $("#o_dispos").checked; b.style.opacity = x ? ".35" : ""; b.style.pointerEvents = x ? "none" : ""; b.setAttribute("aria-hidden", x ? "true" : "false"); }
+  $("#o_dispos").addEventListener("change", majDispos);
+  // Une offre repérée (pas encore d'accord de l'employeur) se publie comme offre publique.
+  const REPEREE = ["a_appeler","rappeler"];
+  $("#o_prospection").addEventListener("change", e => { if (REPEREE.includes(e.target.value) && !$("#o_externe").checked) { $("#o_publique").checked = true; majV1(); } });
   $("#newOffre").addEventListener("click", () => ouvrirEditeur(null));
   document.addEventListener("click", e => { if (e.target.closest("[data-close-dlg]")) $("#dlg").close(); if (e.target.closest("[data-close-mail]")) $("#dlgMail").close(); });
   $("#offForm").addEventListener("submit", async e => {
@@ -575,10 +583,15 @@
     const dire = (cls, t) => { m.className = "msg " + cls; m.textContent = t; };
     if (!v("titre") || !v("employeur")) return dire("err", "Le poste et l'entreprise sont obligatoires.");
     const publier = mode === "publier";
+    const dispos = $("#o_dispos").checked;
+    // Le suivi « Repérée : à appeler » / « À rappeler » ne bloque plus la publication : l'offre part comme offre publique.
+    const reperee = REPEREE.includes(f.prospection.value);
+    if (publier && reperee && !$("#o_publique").checked && !$("#o_externe").checked) { $("#o_publique").checked = true; majV1(); }
     const publique = $("#o_publique").checked;
-    if (publier && !publique && grille.O.size + grille.S.size === 0) return dire("err", "Indique au moins un quart pour publier (touche une case de la grille). Une offre repérée peut être enregistrée sans horaire.");
+    if (publier && !publique && !dispos && grille.O.size + grille.S.size === 0) return dire("err", "Indique au moins un quart pour publier (touche une case de la grille), ou coche « Disponibilités à confirmer avec l'employeur ».");
     if (publique && $("#o_externe").checked) return dire("err", "Offre publique : décoche « formulaire de l'employeur ». Les deux boutons (PremierJob et site de l'employeur) s'affichent tout seuls.");
-    if (publier && !publique && f.prospection.value && f.prospection.value !== "confirmee") return dire("err", "Cette offre a été repérée : confirme-la d'abord avec l'employeur (Suivi : « Confirmée par l'employeur »).");
+    if (publier && !publique && reperee) return dire("err", "Offre repérée : pour la publier avant l'appel, décoche « formulaire de l'employeur » (elle sera publiée comme offre publique).");
+    if (publier && !publique && ["plus_disponible","refus"].includes(f.prospection.value)) return dire("err", "Le suivi indique que le poste n'est plus disponible ou que l'employeur refuse : change le suivi avant de publier.");
     if (v("lien") && !/^https?:\/\//i.test(v("lien"))) return dire("err", "Le lien doit commencer par https://");
     if (PJ.lienConcurrent(v("lien"))) return dire("err", "Ce lien mène à une autre plateforme d'emploi. Utilise le lien du site ou du formulaire de l'employeur.");
     if ($("#o_externe").checked && !v("lien")) return dire("err", "Ajoute le lien du formulaire de l'employeur.");
@@ -588,7 +601,9 @@
     row.reception = f.reception.value; row.nb_postes = nbp >= 1 && nbp <= 50 ? nbp : 1; row.date_debut = f.date_debut.value || null;
     row.date_limite = f.date_limite.value || null;
     if (publier && row.date_limite && row.date_limite < PJ.today()) return dire("err", "La date limite est déjà passée : change-la ou efface-la pour publier.");
-    row.creneaux_obligatoires = [...grille.O]; row.creneaux_souhaites = [...grille.S];
+    row.dispos_a_confirmer = dispos;
+    row.creneaux_obligatoires = dispos ? [] : [...grille.O]; row.creneaux_souhaites = dispos ? [] : [...grille.S];
+    if (dispos) row.horaires = [];
     row.candidature_externe = $("#o_externe").checked;
     row.offre_publique = publique;
     if (f.prospection.value || (editId && (offreDe(editId) || {}).prospection)) row.prospection = f.prospection.value || null;
@@ -597,7 +612,7 @@
                      : await sb.from("offres").insert({ ...row, source: "admin", statut: publier ? "published" : "pending" });
     if (r.error) return dire("err", PJ.messageErreur(r.error, "L'enregistrement n'a pas fonctionné."));
     $("#dlg").close(); filtreOff = publier ? "published" : "pending";
-    flash("ok", publier ? "Offre publiée. Elle est visible sur le site." : row.prospection === "a_appeler" ? "Offre repérée enregistrée, sans publier. Elle apparaît dans « À faire » pour l'appel." : "Offre enregistrée, en attente de validation.");
+    flash("ok", publier ? (reperee ? "Offre publiée comme offre publique. Le suivi « " + (f.prospection.value === "rappeler" ? "À rappeler" : "Repérée : à appeler") + " » est conservé : elle reste dans « À faire » pour l'appel." : "Offre publiée. Elle est visible sur le site.") : row.prospection === "a_appeler" ? "Offre repérée enregistrée, sans publier. Elle apparaît dans « À faire » pour l'appel." : "Offre enregistrée, en attente de validation.");
     vue = "offres"; await charger();
   });
 
@@ -605,7 +620,8 @@
   const libTransport = (t) => PJ.TRANSPORTS[t] || "transport ?";
   function blocFit(o, c){
     const f = PJ.jumelerV2(o, c);
-    const fit = f.aucuneDispo ? '<span class="fit mid">Disponibilités non indiquées</span>'
+    const fit = f.inconnu ? '<span class="fit mid">Disponibilités à confirmer avec l\'employeur</span>'
+      : f.aucuneDispo ? '<span class="fit mid">Disponibilités non indiquées</span>'
       : f.compatible ? '<span class="fit ok">✓ Couvre tous les quarts requis</span>'
       : `<span class="fit no">Manque : ${esc(f.manquants.map(PJ.nomCreneau).join(", "))}</span>`;
     return `${fit}${f.deplacement ? ` <span class="fit mid">${esc(f.deplacement)}</span>` : ""}`;
@@ -614,7 +630,7 @@
     const o = offreDe(dossierId); if (!o) { vue = "offres"; return rendre(); }
     $("#dosEntete").innerHTML = `<article class="card"><div class="ctop"><div><h3 style="font-size:20px">${esc(o.titre)}</h3><div class="emp">${esc(o.employeur)} · ${esc(o.ville)}${o.lieu ? " · " + esc(o.lieu) : ""}</div></div><span class="pill-st ${o.statut}">${OFFRE_STATUTS[o.statut]}</span></div>
       <div class="small">Contact : <b>${esc(o.contact_nom || "—")}</b> · ${esc(o.contact_courriel || "—")} · ${esc(o.contact_tel || "—")} · préfère ${o.reception === "telephone" ? "le téléphone" : "le courriel"}</div>
-      ${PJ.grilleLecture(o.creneaux_obligatoires, o.creneaux_souhaites)}
+      ${o.dispos_a_confirmer ? `<div class="small">${esc(PJ.DISPOS_A_CONFIRMER)}</div>` : PJ.grilleLecture(o.creneaux_obligatoires, o.creneaux_souhaites)}
       <div class="actions"><button class="btn ghost sm" data-ouvrir-offre="${o.id}" data-edit="1">Modifier l'offre</button>${o.statut === "published" ? `<button class="btn ghost sm" id="dosFermer">Fermer l'offre (pourvue)</button>` : ""}</div></article>`;
     const ps = POSTS.filter(p => p.offre_id === o.id).sort((a, b) => PJ.jumelerV2(o, b).score - PJ.jumelerV2(o, a).score);
     $("#dosCands").innerHTML = ps.length ? ps.map(p => carteCand(p, o, true)).join("") : '<div class="empty">Aucune candidature pour l\'instant. Partage le lien de l\'offre ou invite les inscrits compatibles ci-dessous.</div>';
@@ -626,7 +642,7 @@
     $("#dosInscrits").innerHTML = inscrits.length ? `<p class="small">Ils ont accepté de recevoir des offres, pas encore que leur profil soit transmis. Envoie-leur le lien pour qu'ils postulent.</p>
       <div class="actions" style="margin-bottom:10px"><button class="btn ghost sm" id="invCourriels">Copier leurs courriels (Cci)</button><button class="btn ghost sm" id="invLien">Copier le lien de l'offre</button></div>
       <div class="tablewrap"><table class="data"><tr><th>Nom</th><th>Ville</th><th>Transport</th><th>Jumelage</th></tr>${inscrits.map(([c]) => `<tr><td>${esc(nomComplet(c))}<div class="small">${esc(c.courriel)}</div></td><td>${esc(c.ville || "")}</td><td>${esc(libTransport(c.transport))}</td><td>${blocFit(o, c)}</td></tr>`).join("")}</table></div>`
-      : '<div class="small">Aucun inscrit compatible pour l\'instant.</div>';
+      : o.dispos_a_confirmer ? '<div class="small">Horaires à confirmer avec l\'employeur : pas de jumelage automatique pour cette offre.</div>' : '<div class="small">Aucun inscrit compatible pour l\'instant.</div>';
     const ic = $("#invCourriels"); if (ic) ic.onclick = async () => { const t = inscrits.map(([c]) => c.courriel).join(", "); try { await navigator.clipboard.writeText(t); ic.textContent = "Copiés ✓"; } catch (x) { prompt("Courriels :", t); } };
     const il = $("#invLien"); if (il) il.onclick = async () => { try { await navigator.clipboard.writeText(lienPublic(o)); il.textContent = "Copié ✓"; } catch (x) { prompt("Lien :", lienPublic(o)); } };
     const df = $("#dosFermer"); if (df) df.onclick = () => { if (df.dataset.sure !== "1") { df.dataset.sure = "1"; df.textContent = "Confirmer la fermeture"; return; } majOffre(o.id, { statut: "closed" }, "Offre fermée."); };
@@ -651,7 +667,7 @@
       ${!avecSelection && o ? `<div class="small">Offre : <b>${esc(o.titre)}</b> · ${esc(o.employeur)}</div>` : ""}
       ${preuve}
       <div class="small">${esc(p.telephone || "pas de téléphone")} · ${esc(p.courriel)}${ext ? (p.ville ? " · " + esc(p.ville) : "") : " · " + esc(p.ville || "ville ?") + " · " + esc(libTransport(p.transport))}</div>
-      ${o && !(ext && !(p.dispos || []).length) ? `<div>${blocFit(o, p)}</div>${PJ.grilleLecture(o.creneaux_obligatoires, o.creneaux_souhaites, p.dispos)}` : ""}
+      ${o && !(ext && !(p.dispos || []).length) ? `<div>${blocFit(o, p)}</div>${o.dispos_a_confirmer ? (p.dispos || []).length ? `<div class="small">Disponible : ${esc(p.dispos.map(PJ.nomCreneau).join(", "))}</div>` : "" : PJ.grilleLecture(o.creneaux_obligatoires, o.creneaux_souhaites, p.dispos)}` : ""}
       ${p.message ? `<div class="small" style="white-space:pre-line"><b>Présentation :</b> ${esc(p.message)}</div>` : ""}
       <div class="small">Consentement donné le ${new Date(p.consentement_le || p.created_at).toLocaleString("fr-CA")}${p.transmise_le ? " · transmise le " + new Date(p.transmise_le).toLocaleDateString("fr-CA") : ""}${p.embauche_le ? " · embauche le " + fmtDate(p.embauche_le) : ""}</div>
       <div class="actions">${p.cv_path ? `<button class="btn ghost sm" data-cv="${esc(p.cv_path)}">Ouvrir le CV</button>` : ext ? "" : '<span class="small">Pas de CV</span>'}${confirmer}${actions}${!avecSelection ? `<button class="btn ghost sm" data-ouvrir-offre="${p.offre_id}">Dossier de l'offre</button>` : ""}</div>
