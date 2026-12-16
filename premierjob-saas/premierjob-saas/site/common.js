@@ -50,7 +50,7 @@
     try { const p = window.PJ_PROVENANCE ? window.PJ_PROVENANCE() : null; return p && p.provenance ? { provenance: p.provenance, campagne: p.campagne || null } : {}; } catch (e) { return {}; }
   }
   // Colonnes que le public a le droit de lire (voir schema.sql).
-  const OFFRE_PUBLIQUE = "id,titre,employeur,ville,lieu,secteur,type,horaires,salaire,description,lien,confirme,statut,verifie_le,publiee_le,date_debut,qualification,nb_postes,creneaux_obligatoires,creneaux_souhaites,candidature_externe,offre_publique,date_limite";
+  const OFFRE_PUBLIQUE = "id,titre,employeur,ville,lieu,secteur,type,horaires,salaire,description,lien,confirme,statut,verifie_le,publiee_le,date_debut,qualification,nb_postes,creneaux_obligatoires,creneaux_souhaites,candidature_externe,offre_publique,date_limite,dispos_a_confirmer";
 
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const fmtDate = (d) => (d ? new Date(String(d).slice(0, 10) + "T12:00:00").toLocaleDateString("fr-CA", { day: "numeric", month: "long", year: "numeric" }) : "");
@@ -250,6 +250,14 @@
   // ----- Jumelage (règles simples, l'admin garde la décision) -----
   function jumelerV2(offre, cand) {
     const D = new Set(cand.dispos || []);
+    const villeOk0 = !cand.ville || cand.ville === "Peu importe" || cand.ville === offre.ville;
+    const typeOk0 = !cand.types || !cand.types.length || cand.types.includes(offre.type);
+    // Horaires inconnus (« Disponibilités à confirmer avec l'employeur ») : aucun résultat de compatibilité.
+    if (offre.dispos_a_confirmer) {
+      const deplacement0 = !villeOk0 && cand.transport === "pied-velo" ? "Autre ville et sans auto : déplacement à vérifier" : !villeOk0 ? "Habite une autre ville" : "";
+      return { compatible: false, inconnu: true, aucuneDispo: D.size === 0, manquants: [], couverts: 0, villeOk: villeOk0, deplacement: deplacement0, typeOk: typeOk0,
+               score: (villeOk0 ? 5 : 0) + (typeOk0 ? 3 : 0) };
+    }
     let O = offre.creneaux_obligatoires || [], S = offre.creneaux_souhaites || [];
     if (!O.length && !S.length) S = [...creneauxOffre(offre.horaires)];
     const manquants = O.filter((k) => !D.has(k));
@@ -285,5 +293,6 @@
     if (!d) return ""; const j = Math.floor((Date.now() - new Date(String(d).length === 10 ? d + "T12:00:00" : d).getTime()) / 864e5);
     if (j <= 0) return "aujourd'hui"; if (j === 1) return "hier"; if (j < 31) return `il y a ${j} jours`; return "il y a plus d'un mois";
   }
-  window.PJ = { provenance, COLONNES_PROVENANCE, salaireHoraire, ilYa, REGIONS, remplirVilles, RESULTATS_DECLARES, lienConcurrent, lienEtiquete, experienceExigee, experienceMentionnee, messageErreur, OFFRE_STATUTS, CAND_STATUTS, grilleOffre, grilleLecture, jumelerV2, nomCreneau, uuid, verifierCV, deposerCV, HORAIRES, HORAIRES_COURTS, TRANSPORTS, teinte, initiale, insererAvecRepli, TYPES, VILLES, JOURS, PERIODES, ETABLISSEMENTS, OFFRE_PUBLIQUE, esc, fmtDate, today, safeUrl, client, configMessage, creneauxOffre, jumeler, chip, grilleDispos, track };
+  const DISPOS_A_CONFIRMER = "Les disponibilités recherchées sont à confirmer avec l'employeur.";
+  window.PJ = { DISPOS_A_CONFIRMER, provenance, COLONNES_PROVENANCE, salaireHoraire, ilYa, REGIONS, remplirVilles, RESULTATS_DECLARES, lienConcurrent, lienEtiquete, experienceExigee, experienceMentionnee, messageErreur, OFFRE_STATUTS, CAND_STATUTS, grilleOffre, grilleLecture, jumelerV2, nomCreneau, uuid, verifierCV, deposerCV, HORAIRES, HORAIRES_COURTS, TRANSPORTS, teinte, initiale, insererAvecRepli, TYPES, VILLES, JOURS, PERIODES, ETABLISSEMENTS, OFFRE_PUBLIQUE, esc, fmtDate, today, safeUrl, client, configMessage, creneauxOffre, jumeler, chip, grilleDispos, track };
 })();
