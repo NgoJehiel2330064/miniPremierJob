@@ -4,15 +4,16 @@
 //
 // Secrets à définir dans Supabase > Edge Functions > Secrets :
 //   RESEND_API_KEY  (obligatoire pour envoyer quoi que ce soit)
-//   EXPEDITEUR      (facultatif) ex. « PremierJob <bonjour@mondomaine.ca> », domaine vérifié chez Resend.
-//                   Sans lui : seuls les courriels à l'admin partent (adresse de test Resend),
-//                   la confirmation au candidat est journalisée « ignore ».
+//   EXPEDITEUR      (facultatif) remplace l'expéditeur par défaut ci-dessous.
+// Le domaine premierjob.ca est vérifié chez Resend depuis le 22 novembre 2026 :
+// les confirmations aux candidats partent de candidatures@premierjob.ca (réponses vers l'admin).
+// Règle : les courriels ramènent le candidat sur premierjob.ca, jamais vers le site de l'employeur.
 // Anti-doublon : chaque envoi est réservé dans la table notifications (unique type + ref + destinataire).
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const RESEND = Deno.env.get("RESEND_API_KEY") ?? "";
-const EXPEDITEUR = Deno.env.get("EXPEDITEUR") ?? "";
+const EXPEDITEUR = Deno.env.get("EXPEDITEUR") ?? "PremierJob <candidatures@premierjob.ca>";
 const SITE = "https://premierjob.ca";
 const FRAICHEUR_MS = 15 * 60 * 1000; // on ne notifie que des lignes créées il y a moins de 15 min
 
@@ -95,7 +96,7 @@ Deno.serve(async (req) => {
   } else {
     const c = ((await rest(`candidatures?id=eq.${id}&select=*`)).data ?? [])[0];
     if (!c || !recent(c.created_at)) return new Response("ignoré", { status: 200 });
-    const o = ((await rest(`offres?id=eq.${c.offre_id}&select=titre,employeur,ville,offre_publique`)).data ?? [])[0] ?? {};
+    const o = ((await rest(`offres?id=eq.${c.offre_id}&select=titre,employeur,ville,offre_publique,contact_courriel,candidature_externe`)).data ?? [])[0] ?? {};
     const ref = String(c.id).slice(0, 8).toUpperCase();
     if (c.canal === "externe") {
       // Candidature faite sur le site de l'employeur, puis déclarée sur PremierJob :
@@ -107,18 +108,24 @@ Deno.serve(async (req) => {
       `${c.prenom} ${c.nom ?? ""} · ${c.telephone} · ${c.courriel}`,
       `Poste : ${o.titre ?? "?"} chez ${o.employeur ?? "?"}`,
       `CV : ${c.cv_path ? "oui" : "non"} · Référence : ${ref}`,
-      o.offre_publique ? `\nOffre publique : ${o.employeur ?? "l'employeur"} n'a pas encore donné son accord. Appelle-le pour lui présenter ce candidat.` : "",
+      c.consentement && o.contact_courriel && !o.candidature_externe
+        ? "\nElle part automatiquement chez l'employeur dans l'heure (entre 8 h et 20 h), CV joint. Tu es en copie cachée."
+        : "\nÀ transmettre à la main : l'offre n'a pas de courriel de contact (ou passe par le formulaire de l'employeur).",
+      o.offre_publique ? `Offre publique : ${o.employeur ?? "l'employeur"} n'a pas encore donné son accord. Le courriel lui présente PremierJob ; un appel aide encore.` : "",
       "", `Ouvrir le tableau de bord : ${SITE}/admin.html`,
     ].join("\n");
     for (const a of admins) resultats.push(await envoyer("candidature_recue", c.id, a, `PremierJob · Candidature : ${c.prenom} pour ${o.titre ?? "une offre"}`, pourAdmin));
     const pourCandidat = [
       `Bonjour ${c.prenom},`, "",
-      `Ta candidature pour « ${o.titre ?? "le poste"} » chez ${o.employeur ?? "l'employeur"} est bien reçue (référence ${ref}).`, "",
+      `Merci pour ta candidature « ${o.titre ?? "le poste"} » chez ${o.employeur ?? "l'employeur"}. Elle est bien reçue (référence ${ref}).`, "",
       o.offre_publique
-        ? "Nous contactons l'employeur pour lui présenter ta candidature. Pour mettre toutes les chances de ton côté, postule aussi sur son site. S'il veut te rencontrer, il t'appellera directement : réponds même si le numéro est inconnu."
-        : "Nous la vérifions, puis la transmettons à l'employeur. S'il veut te rencontrer, il t'appellera directement : réponds même si le numéro est inconnu.", "",
+        ? "Nous contactons l'employeur pour lui présenter ta candidature. S'il souhaite te rencontrer, il t'appellera directement : pense à répondre, même si le numéro est inconnu."
+        : "Nous la vérifions, puis la transmettons à l'employeur. S'il souhaite te rencontrer, il t'appellera directement : pense à répondre, même si le numéro est inconnu.", "",
+      ...(c.cv_path ? [] : ["Petit conseil : joins ton CV à tes prochaines candidatures et apporte-le à l'entrevue. Les employeurs le demandent presque toujours.", ""]),
+      "Pour augmenter tes chances, postule aussi à d'autres offres qui vont avec ton horaire. De nouvelles offres sans expérience exigée arrivent chaque semaine :",
+      SITE, "",
       "Pour retirer ta candidature ou faire supprimer tes données, réponds simplement à ce courriel.", "",
-      "PremierJob Saguenay", SITE,
+      "Bonne chance,", "L'équipe PremierJob",
     ].join("\n");
     resultats.push(await envoyer("confirmation_candidat", c.id, c.courriel, `Candidature reçue · ${o.titre ?? "PremierJob"}`, pourCandidat, { externe: true, repondreA: admins[0] }));
   }
