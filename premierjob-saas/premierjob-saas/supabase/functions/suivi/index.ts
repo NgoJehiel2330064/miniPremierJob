@@ -32,7 +32,7 @@ Deno.serve(async (req) => {
   const refus: any[] = (await rest(`reponses_employeur?reponse=eq.pas_retenu&repondu_le=lt.${ilYaUneHeure}&select=candidature_id`)).data ?? [];
   for (const { candidature_id } of refus) {
     const c = ((await rest(`candidatures?id=eq.${candidature_id}&statut=eq.rejected&select=id,prenom,courriel,dispos,ville,offre_id`)).data ?? [])[0];
-    if (!c) continue;
+    if (!c || !c.courriel) continue; // sans courriel, on ne peut pas lui écrire
     const deja = ((await rest(`notifications?type=eq.candidat_pas_retenu&ref_id=eq.${c.id}&select=id`)).data ?? []).length;
     if (deja) continue;
     const o = ((await rest(`offres?id=eq.${c.offre_id}&select=titre,employeur`)).data ?? [])[0] ?? {};
@@ -48,7 +48,7 @@ Deno.serve(async (req) => {
 
   // 2. Sans réponse depuis 7 jours (regroupé par candidat)
   const il7j = new Date(maintenant - 7 * 864e5).toISOString(), il30j = new Date(maintenant - 30 * 864e5).toISOString();
-  const attente: any[] = (await rest(`candidatures?statut=eq.forwarded&canal=eq.interne&transmise_le=lt.${il7j}&transmise_le=gt.${il30j}&select=id,prenom,courriel,dispos,ville,offre_id,transmise_le&order=transmise_le.asc`)).data ?? [];
+  const attente: any[] = (await rest(`candidatures?statut=eq.forwarded&canal=eq.interne&courriel=not.is.null&transmise_le=lt.${il7j}&transmise_le=gt.${il30j}&select=id,prenom,courriel,dispos,ville,offre_id,transmise_le&order=transmise_le.asc`)).data ?? [];
   const deja7 = new Set(((await rest(`notifications?type=eq.candidat_sans_nouvelles_7j&select=ref_id`)).data ?? []).map((x: any) => x.ref_id));
   const parCandidat = new Map<string, any[]>();
   for (const c of attente) {

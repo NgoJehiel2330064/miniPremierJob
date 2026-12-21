@@ -637,7 +637,7 @@
     $("#btnTransmettre").textContent = o.candidature_externe ? "Signaler la sélection au gérant" : "Transmettre la sélection à l'employeur";
     majSelection();
     // Inscrits compatibles qui n'ont pas postulé
-    const deja = new Set(ps.map(p => p.courriel.toLowerCase()));
+    const deja = new Set(ps.map(p => (p.courriel || "").toLowerCase()).filter(Boolean));
     const inscrits = CANDS.filter(c => c.actif && !deja.has(c.courriel.toLowerCase())).map(c => [c, PJ.jumelerV2(o, c)]).filter(([, f]) => f.compatible).sort((a, b) => b[1].score - a[1].score);
     $("#dosInscrits").innerHTML = inscrits.length ? `<p class="small">Ils ont accepté de recevoir des offres, pas encore que leur profil soit transmis. Envoie-leur le lien pour qu'ils postulent.</p>
       <div class="actions" style="margin-bottom:10px"><button class="btn ghost sm" id="invCourriels">Copier leurs courriels (Cci)</button><button class="btn ghost sm" id="invLien">Copier le lien de l'offre</button></div>
@@ -666,7 +666,7 @@
       <div class="cand-top"><label class="consent" style="font-size:15px;color:var(--ink)">${coche ? `<input type="checkbox" data-sel="${p.id}" ${selection.has(p.id) ? "checked" : ""} aria-label="Sélectionner ${esc(nomComplet(p))}">` : ""}<span><b>${esc(nomComplet(p))}</b> <span class="small">· réf. ${esc(p.id.slice(0, 8).toUpperCase())} · il y a ${ancienJours(p.created_at)} j</span></span></label><span class="pill-st ${p.statut}">${CAND_STATUTS[p.statut]}</span></div>
       ${!avecSelection && o ? `<div class="small">Offre : <b>${esc(o.titre)}</b> · ${esc(o.employeur)}</div>` : ""}
       ${preuve}
-      <div class="small">${esc(p.telephone || "pas de téléphone")} · ${esc(p.courriel)}${ext ? (p.ville ? " · " + esc(p.ville) : "") : " · " + esc(p.ville || "ville ?") + " · " + esc(libTransport(p.transport))}</div>
+      <div class="small">${esc(p.telephone || "pas de téléphone")} · ${esc(p.courriel || "pas de courriel")}${ext ? (p.ville ? " · " + esc(p.ville) : "") : " · " + esc(p.ville || "ville ?") + " · " + esc(libTransport(p.transport))}</div>
       ${o && !(ext && !(p.dispos || []).length) ? `<div>${blocFit(o, p)}</div>${o.dispos_a_confirmer ? (p.dispos || []).length ? `<div class="small">Disponible : ${esc(p.dispos.map(PJ.nomCreneau).join(", "))}</div>` : "" : PJ.grilleLecture(o.creneaux_obligatoires, o.creneaux_souhaites, p.dispos)}` : ""}
       ${p.message ? `<div class="small" style="white-space:pre-line"><b>Présentation :</b> ${esc(p.message)}</div>` : ""}
       <div class="small">Consentement donné le ${new Date(p.consentement_le || p.created_at).toLocaleString("fr-CA")}${p.transmise_le ? " · transmise le " + new Date(p.transmise_le).toLocaleDateString("fr-CA") : ""}${p.embauche_le ? " · embauche le " + fmtDate(p.embauche_le) : ""}</div>
@@ -739,7 +739,7 @@
       const lien = p.cv_path ? "en pièce jointe" : "pas de CV";
       if (p.cv_path) cvs.push({ path: p.cv_path, nom: nomComplet(p) });
       const f = PJ.jumelerV2(o, p);
-      blocs.push(`${i + 1}. ${nomComplet(p)} · ${p.telephone} · ${p.courriel}\n   ${p.ville || ""}${p.transport ? " · " + libTransport(p.transport) : ""}\n   Disponible : ${(p.dispos || []).map(PJ.nomCreneau).join(", ") || "non indiqué"}${f.manquants.length ? "\n   Attention, pas libre : " + f.manquants.map(PJ.nomCreneau).join(", ") : ""}\n   CV : ${lien}${p.message ? "\n   Sa présentation : " + p.message.trim().replace(/\s*\n+\s*/g, " / ") : ""}${liensReponse(p)}`);
+      blocs.push(`${i + 1}. ${nomComplet(p)} · ${[p.telephone, p.courriel].filter(Boolean).join(" · ")}\n   ${p.ville || ""}${p.transport ? " · " + libTransport(p.transport) : ""}\n   Disponible : ${(p.dispos || []).map(PJ.nomCreneau).join(", ") || "non indiqué"}${f.manquants.length ? "\n   Attention, pas libre : " + f.manquants.map(PJ.nomCreneau).join(", ") : ""}\n   CV : ${lien}${p.message ? "\n   Sa présentation : " + p.message.trim().replace(/\s*\n+\s*/g, " / ") : ""}${liensReponse(p)}`);
     }
     const sujet = `PremierJob · ${ps.length} candidat${ps.length > 1 ? "s" : ""} pour « ${o.titre} »`;
     const corps = `Bonjour ${o.contact_nom || ""},\n\nVoici ${ps.length > 1 ? ps.length + " candidatures" : "une candidature"} pour le poste « ${o.titre} ». Chaque personne a accepté que sa candidature vous soit transmise.\n\n${blocs.join("\n\n")}\n\nVous pouvez les appeler directement pour fixer une entrevue. Le lien « Donner un suivi » sous chaque nom nous dit où en est la candidature, même si ce n'est pas retenu : la personne a ainsi une réponse.\n\nMerci!\nL'équipe PremierJob Saguenay`;

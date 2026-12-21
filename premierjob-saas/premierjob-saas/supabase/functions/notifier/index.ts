@@ -105,7 +105,7 @@ Deno.serve(async (req) => {
     }
     const pourAdmin = [
       "Nouvelle candidature à traiter", "",
-      `${c.prenom} ${c.nom ?? ""} · ${c.telephone} · ${c.courriel}`,
+      `${c.prenom} ${c.nom ?? ""} · ${[c.telephone, c.courriel].filter(Boolean).join(" · ")}`,
       `Poste : ${o.titre ?? "?"} chez ${o.employeur ?? "?"}`,
       `CV : ${c.cv_path ? "oui" : "non"} · Référence : ${ref}`,
       c.consentement && o.contact_courriel && !o.candidature_externe
@@ -127,7 +127,8 @@ Deno.serve(async (req) => {
       "Pour retirer ta candidature ou faire supprimer tes données, réponds simplement à ce courriel.", "",
       "Bonne chance,", "L'équipe PremierJob",
     ].join("\n");
-    resultats.push(await envoyer("confirmation_candidat", c.id, c.courriel, `Candidature reçue · ${o.titre ?? "PremierJob"}`, pourCandidat, { externe: true, repondreA: admins[0] }));
+    // Sans courriel (candidature par téléphone seulement), pas de confirmation écrite.
+    if (c.courriel) resultats.push(await envoyer("confirmation_candidat", c.id, c.courriel, `Candidature reçue · ${o.titre ?? "PremierJob"}`, pourCandidat, { externe: true, repondreA: admins[0] }));
   }
   return new Response(JSON.stringify({ ok: true, resultats }), { status: 200, headers: { "Content-Type": "application/json" } });
 });

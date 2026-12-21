@@ -27,6 +27,7 @@
 <script src="config.js"></script>
 <script src="/mesure.js"></script>
 <script src="common.js"></script>
+<script src="postuler.js"></script>
 </head>
 <body>
 <div class="glow" aria-hidden="true"></div>
@@ -55,8 +56,9 @@
     <span id="nbWrap" hidden><b id="nbOffres"></b> offres en ligne</span>
     <span>Postule ici en 2 minutes</span>
     <span id="nouvTxt" hidden></span>
-    <span id="majTxt"></span>
+    <span id="majTxt"><!--PJ:MAJ--></span>
   </div>
+  <p class="preuve"><span class="preuve-i" aria-hidden="true">✓</span><span><b>1re embauche grâce à PremierJob :</b> manutentionnaire chez Bédard Ressources.</span></p>
 </header>
 
 <!-- Mes candidatures (gardées sur ce téléphone seulement) -->
@@ -100,7 +102,7 @@
       <span class="sep" aria-hidden="true"></span>
     </div>
     <div class="pal-body">
-      <div class="pal-list" id="list" role="listbox" aria-label="Résultats"><div class="pal-empty"><span class="big">Lancement en cours au Saguenay!</span><span>Les offres s'affichent ici. Inscris-toi aux alertes pour être averti(e) en premier.</span></div></div>
+      <div class="pal-list" id="list" role="listbox" aria-label="Résultats" aria-busy="true"><!--PJ:LISTE--><span class="sr-only">Chargement des offres…</span><div class="squelette" aria-hidden="true"><span class="sq-l c"></span><span class="sq-l t"></span><span class="sq-l s"></span><span class="sq-l b"></span></div><div class="squelette" aria-hidden="true"><span class="sq-l c"></span><span class="sq-l t"></span><span class="sq-l s"></span><span class="sq-l b"></span></div><div class="squelette" aria-hidden="true"><span class="sq-l c"></span><span class="sq-l t"></span><span class="sq-l s"></span><span class="sq-l b"></span></div><div class="squelette" aria-hidden="true"><span class="sq-l c"></span><span class="sq-l t"></span><span class="sq-l s"></span><span class="sq-l b"></span></div><!--/PJ:LISTE--></div>
       <aside class="pal-detail" id="detail" aria-live="polite"></aside>
     </div>
     <div class="pal-foot">
@@ -216,41 +218,8 @@
 
 <script>
 (function(){
-  // Le formulaire de candidature n'existe dans la page qu'une fois le site chargé : il n'apparaît
-  // jamais dans les aperçus de lien, les robots ni la lecture sans JavaScript.
-  document.getElementById("apply").innerHTML = `
-  <form id="applyForm" novalidate>
-    <div class="hp" aria-hidden="true"><label for="site_web2">Ne pas remplir<input type="text" id="site_web2" name="site_web" tabindex="-1" autocomplete="off"></label></div>
-    <div><span class="small" id="applyEmp"></span><h3 id="applyT" style="font-size:20px;margin-top:2px"></h3></div>
-    <div id="applyFields" style="display:grid;gap:14px">
-      <div class="grid2">
-        <label for="a_prenom">Prénom<input type="text" id="a_prenom" name="prenom" required maxlength="60" autocomplete="given-name"></label>
-        <label for="a_nom">Nom<input type="text" id="a_nom" name="nom" required maxlength="80" autocomplete="family-name"></label>
-        <label for="a_tel">Téléphone<input type="tel" id="a_tel" name="telephone" required maxlength="30" autocomplete="tel" inputmode="tel" placeholder="418 555-0123"></label>
-        <label for="a_ville">Ville où tu habites<select id="a_ville" name="ville"></select></label>
-      </div>
-      <label for="a_courriel">Courriel<input type="email" id="a_courriel" name="courriel" required maxlength="160" autocomplete="email" inputmode="email"></label>
-      <fieldset class="seul-interne"><legend>Tes disponibilités <span class="opt">Les cases encadrées sont requises pour ce poste.</span></legend>
-        <div class="avail"><table id="a_avail" aria-label="Tes disponibilités"></table></div>
-        <div id="a_fit" role="status"></div></fieldset>
-      <fieldset class="seul-interne"><legend>Comment tu te déplaces?</legend><div class="chips" id="a_transport"></div></fieldset>
-      <div class="field seul-interne">
-        <span>Ton CV <span class="opt">(PDF ou Word, 5 Mo max)</span></span>
-        <label class="drop" for="a_cv"><input type="file" id="a_cv" name="cv" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
-          <span class="drop-t" id="a_cvNom">Ajouter mon CV</span><span class="drop-s">Presque tous les employeurs le demandent. Sans CV, ta candidature passe quand même.</span></label>
-      </div>
-      <label for="a_msg" class="seul-interne">Présente-toi à l'employeur <span class="opt" id="a_msgOpt">(fortement conseillé si tu n'as pas de CV)</span><textarea id="a_msg" name="message" maxlength="1500" rows="5" placeholder="En quelques lignes : qui tu es, ce que tu sais faire, tes expériences (même bénévolat, école, sport, aide à la maison) et pourquoi ce poste t'intéresse. Ex. : Étudiante au cégep, ponctuelle et à l'aise avec le public. J'ai aidé à la cantine de mon école pendant 2 ans. Je peux commencer lundi."></textarea><span class="opt" id="a_msgNb" aria-live="polite"></span></label>
-      <label class="consent" for="a_consent"><input type="checkbox" id="a_consent" required>
-        <span class="seul-interne">J'ai 14 ans ou plus, et j'accepte que PremierJob transmette ma candidature et mon CV à <b class="applyEmp2"></b> pour ce poste. <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a> <span class="opt">Moins de 14 ans : un parent doit nous écrire à premierjob.ca@gmail.com.</span></span>
-      </label>
-      <label class="consent seul-interne" for="a_alertes"><input type="checkbox" id="a_alertes">
-        <span>Envoie-moi aussi les prochaines offres qui fittent avec mon horaire (facultatif).</span>
-      </label>
-      <div class="actions"><button class="btn" type="submit" id="applyBtn">Envoyer ma candidature</button><button class="btn ghost" type="button" data-apply-close>Annuler</button></div>
-    </div>
-    <div id="applyMsg" role="status"></div>
-    <div id="applyDone" class="actions" hidden><a class="btn" href="#alerte" data-apply-close>Recevoir les prochaines offres</a><button class="btn ghost" type="button" data-apply-close>Fermer</button></div>
-  </form>`;
+  // Le formulaire de candidature (postuler.js) n'existe dans la page qu'une fois le site chargé :
+  // il n'apparaît jamais dans les aperçus de lien, les robots ni la lecture sans JavaScript.
   const { HORAIRES, HORAIRES_COURTS, TYPES, VILLES, ETABLISSEMENTS, TRANSPORTS, esc, fmtDate, safeUrl, teinte, initiale } = PJ;
   const $ = (s) => document.querySelector(s);
   const large = window.matchMedia("(min-width: 900px)");
@@ -265,7 +234,7 @@
 
   $("#contactLien").href = "mailto:" + ((window.PJ_CONFIG || {}).contactEmail || "");
   if (!window.matchMedia("(hover: hover)").matches) $("#kbdHint").hidden = true;
-  PJ.remplirVilles($("#villeI"), { autre: true }); PJ.remplirVilles($("#a_ville"), { autre: true });
+  PJ.remplirVilles($("#villeI"), { autre: true });
   ETABLISSEMENTS.forEach(e => $("#etablissement").add(new Option(e, e)));
 
   // ----- Filtres -----
@@ -373,42 +342,58 @@
         <span><span class="g req">R</span> quart requis : tu dois être libre. <span class="g ideal">I</span> quart idéal : un plus.</span>
         <span>Postule directement ici : ta candidature est transmise à l'employeur seulement avec ton accord.</span>
       </div>`;
-    const lien = safeUrl(o.lien);
+    const lien = safeUrl(o.lien), lieu = PJ.nettoyerLieu(o.lieu), exig = PJ.exigences(o.qualification);
+    const ext = estExterne(o) && !estPublique(o);
+    const horaire = o.dispos_a_confirmer || !(o.horaires || []).length ? "À confirmer avec l'employeur" : o.horaires.map(x => HORAIRES[x] || x).join(", ");
+    const f = fitDe(o);
+    const bouton = ext
+      ? `<a class="btn" href="${esc(PJ.lienEtiquete(o.lien))}" target="_blank" rel="noopener" data-sortant="${esc(o.id)}">${o.employeur.length <= 24 ? "Postuler sur le site de " + esc(o.employeur) : "Postuler sur leur site"} ↗</a>`
+      : `<button class="btn" type="button" data-apply="${esc(o.id)}">Postuler · 2 min</button>`;
+    const mode = ext ? `Tu postules directement sur le site de ${esc(o.employeur)} : PremierJob ne reçoit pas ta candidature. Si on te demande comment tu as connu l'entreprise, écris <b style="color:var(--ink)">PremierJob</b>.`
+      : o.offre_publique ? `Offre reprise d'une annonce publique de ${esc(o.employeur)}. Tu postules ici : PremierJob présente ta candidature à l'employeur, avec ton accord.`
+      : `Tu postules ici, sans compte. PremierJob transmet ta candidature à ${esc(o.employeur)}, avec ton accord.`;
     return `<div class="detail">
-      <div class="head">${icone(o, true)}<div><h3 style="font-size:18px">${esc(o.titre)}</h3><div class="emp">${esc(o.employeur)}</div></div></div>
-      <div class="tags">${o.offre_publique ? '<span class="badge pub">Offre publique</span>' : '<span class="badge ok">✓ Sans expérience exigée · vérifiée</span>'}${estNouvelle(o) ? '<span class="badge new-b">Nouveau</span>' : ""}${(() => { const f = fitDe(o); return f ? (f.compatible ? '<span class="fit ok">✓ Fit avec tes dispos</span>' : f.manquants.length ? '<span class="fit no">Demande : ' + esc(f.manquants.map(PJ.nomCreneau).join(", ")) + '</span>' : "") : ""; })()}</div>
+      <div class="head">${icone(o, true)}<div><h3 style="font-size:18px">${esc(o.titre)}</h3><div class="emp">${esc(o.employeur)} · ${esc(o.ville)}</div></div></div>
+      <div class="tags">${o.offre_publique ? '<span class="badge pub">Offre publique</span>' : '<span class="badge ok">✓ Sans expérience exigée · vérifiée</span>'}${estNouvelle(o) ? '<span class="badge new-b">Nouveau</span>' : ""}${f ? (f.compatible ? '<span class="fit ok">✓ Fit avec tes dispos</span>' : f.manquants.length ? '<span class="fit no">Demande : ' + esc(f.manquants.map(PJ.nomCreneau).join(", ")) + '</span>' : "") : ""}</div>
+      <dl class="faits">
+        <div><dt>Salaire</dt><dd>${o.salaire ? esc(o.salaire) : "Non affiché"}</dd></div>
+        <div><dt>Horaire</dt><dd>${esc(horaire)}</dd></div>
+        <div><dt>Lieu</dt><dd>${esc(lieu || o.ville)}</dd></div>
+      </dl>
+      ${o.description ? `<div class="desc-bloc"><p class="desc replie" data-replie>${esc(o.description)}</p><button class="lire-suite" type="button" data-lire-suite hidden aria-expanded="false">Lire la suite</button></div>` : ""}
+      ${exig.length ? `<div class="exige"><div class="exige-t">Exigé</div><ul>${exig.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
       <dl class="kv">
-        <dt>Ville</dt><dd>${esc(o.ville)}</dd>
-        ${o.lieu ? `<dt>Lieu</dt><dd>${esc(o.lieu)}</dd>` : ""}
         <dt>Type</dt><dd>${esc(o.type)}</dd>
-        ${o.salaire ? `<dt>Salaire</dt><dd>${esc(o.salaire)}</dd>` : ""}
         ${o.nb_postes > 1 ? `<dt>Postes</dt><dd>${o.nb_postes}</dd>` : ""}
         ${o.date_debut ? `<dt>Début</dt><dd>${fmtDate(o.date_debut)}</dd>` : ""}
         ${o.date_limite ? `<dt>Postuler avant</dt><dd><b>${fmtDate(o.date_limite)}</b> (inclus)</dd>` : ""}
-        ${o.qualification && !/\n/.test(o.qualification) && o.qualification.length <= 60 ? `<dt>Exigé</dt><dd>${esc(o.qualification)}</dd>` : ""}
-        ${o.dispos_a_confirmer ? `<dt>Horaire</dt><dd>${esc(PJ.DISPOS_A_CONFIRMER)}</dd>` : (o.creneaux_obligatoires || []).length + (o.creneaux_souhaites || []).length === 0 ? `<dt>Horaire</dt><dd>${esc((o.horaires || []).map(x => HORAIRES[x] || x).join(", ") || "À confirmer avec l'employeur")}</dd>` : ""}
         ${o.publiee_le ? `<dt>Publiée</dt><dd>${PJ.ilYa(o.publiee_le)}</dd>` : ""}
         ${o.verifie_le ? `<dt>Vérifiée le</dt><dd>${fmtDate(o.verifie_le)}</dd>` : ""}
       </dl>
-      ${!o.dispos_a_confirmer && PJ.grilleLecture(o.creneaux_obligatoires, o.creneaux_souhaites) ? `<div><div class="small" style="margin-bottom:6px">Quarts : <span class="g req">R</span> requis · <span class="g ideal">I</span> idéal</div>${PJ.grilleLecture(o.creneaux_obligatoires, o.creneaux_souhaites)}</div>` : ""}
-      ${o.qualification && (/\n/.test(o.qualification) || o.qualification.length > 60) ? `<div><div class="small" style="margin-bottom:4px"><b style="color:var(--ink)">Exigé</b></div><p class="desc" style="color:var(--ink)">${esc(o.qualification)}</p></div>` : ""}
-      ${o.description ? `<p class="desc">${esc(o.description)}</p>` : ""}
-      ${estPublique(o) ? `<p class="small" style="margin:0">Offre reprise du site de ${esc(o.employeur)}. Postule via PremierJob : on présente ta candidature à l'employeur.</p>` : ""}
-      ${o.offre_publique && !estPublique(o) ? `<p class="small" style="margin:0">Offre repérée dans une annonce publique de ${esc(o.employeur)}. Postule via PremierJob : on présente ta candidature à l'employeur.</p>` : ""}
-      ${estExterne(o) ? `<p class="small" style="margin:0">${esc(o.employeur)} reçoit les candidatures sur son propre site. Si on te demande comment tu as connu l'entreprise, écris <b style="color:var(--ink)">PremierJob</b>.</p>` : ""}
-      <div class="cta" style="margin-top:4px">
-        ${estPublique(o)
-          ? `<button class="btn" type="button" data-apply="${esc(o.id)}">Postuler via PremierJob</button>`
-          : estExterne(o)
-          ? `<a class="btn" href="${esc(PJ.lienEtiquete(o.lien))}" target="_blank" rel="noopener" data-sortant="${esc(o.id)}">${o.employeur.length <= 24 ? "Postuler sur le site de " + esc(o.employeur) : "Postuler sur leur site"} ↗</a>`
-          : `<button class="btn" type="button" data-apply="${esc(o.id)}">Postuler via PremierJob</button>`}
-        <button class="btn ghost" type="button" data-fav="${esc(o.id)}" aria-pressed="${favoris.a(o.id)}">${favoris.a(o.id) ? "♥ Sauvegardée" : "♡ Sauvegarder"}</button>
-        <button class="btn ghost" type="button" data-share="${esc(o.id)}">Partager</button>
-        ${lien && !o.candidature_externe ? `<a class="btn ghost" href="${esc(lien)}" target="_blank" rel="noopener" data-track="${esc(o.id)}">Annonce originale ↗</a>` : ""}
+      ${!o.dispos_a_confirmer && PJ.grilleLecture(o.creneaux_obligatoires, o.creneaux_souhaites) ? `<details class="plus quarts"><summary>Quarts jour par jour</summary><div class="small" style="margin-bottom:6px"><span class="g req">R</span> requis · <span class="g ideal">I</span> idéal</div>${PJ.grilleLecture(o.creneaux_obligatoires, o.creneaux_souhaites)}</details>` : ""}
+      <p class="small mode" style="margin:0">${mode}</p>
+      <p class="preuve petite"><span class="preuve-i" aria-hidden="true">✓</span><span><b>1re embauche grâce à PremierJob :</b> manutentionnaire chez Bédard Ressources.</span></p>
+      <div class="cta secondaires">
+        <button class="btn ghost sm" type="button" data-fav="${esc(o.id)}" aria-pressed="${favoris.a(o.id)}">${favoris.a(o.id) ? "♥ Sauvegardée" : "♡ Sauvegarder"}</button>
+        <button class="btn ghost sm" type="button" data-share="${esc(o.id)}">Partager</button>
+        ${lien && !o.candidature_externe ? `<a class="btn ghost sm" href="${esc(lien)}" target="_blank" rel="noopener" data-track="${esc(o.id)}">Annonce originale ↗</a>` : ""}
       </div>
       <button class="lien-signaler" type="button" data-signaler="${esc(o.id)}">Signaler cette offre</button>
+      <div class="cta-colle">${bouton}</div>
     </div>`;
   }
+  // Description repliée après 4 lignes : « Lire la suite » seulement si le texte dépasse
+  function activerLireSuite(el){
+    (el || document).querySelectorAll("[data-replie]").forEach(p => {
+      const b = p.parentElement.querySelector("[data-lire-suite]"); if (!b) return;
+      b.hidden = !(p.scrollHeight > p.clientHeight + 2);
+    });
+  }
+  document.addEventListener("click", e => {
+    const b = e.target.closest("[data-lire-suite]"); if (!b) return;
+    const p = b.parentElement.querySelector("[data-replie]"), ouvert = p.classList.toggle("ouvert");
+    b.textContent = ouvert ? "Réduire" : "Lire la suite"; b.setAttribute("aria-expanded", ouvert);
+  });
 
   function render(){
     majFavFiltre();
@@ -445,7 +430,7 @@
       $("#detail").innerHTML = detail(null); return;
     }
     $("#list").innerHTML = (avis ? `<div class="msg info" style="margin:6px">${esc(avis)}</div>` : "") + VUE.map((o,i) => item(o,i)).join("");
-    $("#detail").innerHTML = detail(VUE[state.sel]);
+    $("#detail").innerHTML = detail(VUE[state.sel]); activerLireSuite($("#detail"));
   }
 
   function select(i, ouvrir){
@@ -453,8 +438,8 @@
     if (VUE[i] && (ouvrir || large.matches)) try { history.replaceState(null, "", "#offre-" + VUE[i].id); } catch (e) {}
     document.querySelectorAll(".row").forEach(r => r.setAttribute("aria-selected", +r.dataset.i === i));
     const row = document.querySelector(`.row[data-i="${i}"]`); if (row) row.scrollIntoView({ block:"nearest" });
-    if (large.matches) $("#detail").innerHTML = detail(VUE[i]);
-    else if (ouvrir) { $("#sheetBody").innerHTML = detail(VUE[i]); $("#sheet").classList.add("open"); $("#scrim").classList.add("open"); }
+    if (large.matches) { $("#detail").innerHTML = detail(VUE[i]); activerLireSuite($("#detail")); }
+    else if (ouvrir) { $("#sheetBody").innerHTML = detail(VUE[i]); $("#sheet").classList.add("open"); $("#scrim").classList.add("open"); $("#sheet").scrollTop = 0; activerLireSuite($("#sheetBody")); }
   }
   const fermer = () => {
     $("#sheet").classList.remove("open"); $("#scrim").classList.remove("open");
@@ -656,104 +641,14 @@
     if (e.key === "Enter" && document.activeElement === $("#q")) { e.preventDefault(); ouvrirPostuler(VUE[state.sel].id); }
   });
 
-  // ----- Postuler à une offre -----
-  let offreCible = null;
-  const memo = { get(){ try { return JSON.parse(localStorage.getItem("pj_moi") || "{}"); } catch (e) { return {}; } },
-                 set(v){ try { localStorage.setItem("pj_moi", JSON.stringify(v)); } catch (e) {} } };
-  let aDispo = new Set(), aTransport = "";
-  const aTrBtns = Object.entries(TRANSPORTS).map(([k,l]) => { const b = PJ.chip(l, false, () => {
-    aTransport = aTransport === k ? "" : k; aTrBtns.forEach(x => x.setAttribute("aria-pressed", x.dataset.k === aTransport)); }); b.dataset.k = k; return b; });
-  aTrBtns.forEach(b => $("#a_transport").appendChild(b));
-  function majFit(){
-    const f = PJ.jumelerV2(offreCible, { dispos: [...aDispo] }), el = $("#a_fit");
-    if (f.inconnu) { el.className = "small"; el.textContent = PJ.DISPOS_A_CONFIRMER + " Indique quand même tes disponibilités : l'employeur les verra."; return; }
-    if (!aDispo.size) { el.className = "small"; el.textContent = "Coche les moments où tu peux travailler."; return; }
-    if (f.manquants.length) { el.className = "msg info"; el.textContent = "Ce poste demande aussi : " + f.manquants.map(PJ.nomCreneau).join(", ") + ". Tu peux quand même postuler, l'employeur verra tes disponibilités."; return; }
-    el.className = "fit ok"; el.textContent = "✓ Tes disponibilités couvrent les quarts requis.";
-  }
-  $("#a_avail").addEventListener("click", () => setTimeout(majFit, 0));
+  // ----- Postuler à une offre (formulaire partagé : postuler.js) -----
+  const memo = PJ.Postuler.memo;
   function ouvrirPostuler(id){
     const o = OFFRES.find(x => x.id === id); if (!o) return;
     // Formulaire de l'employeur : on ouvre son site (même lien que le bouton de la fiche)
     if (estExterne(o) && !estPublique(o)) { const a = document.querySelector(`a[data-sortant="${id}"]`); if (a) a.click(); return; }
-    offreCible = o;
-    const f = $("#applyForm"); f.reset();
-    const m = memo.get(); if (m.prenom) f.prenom.value = m.prenom; if (m.courriel) f.courriel.value = m.courriel; if (m.telephone) f.telephone.value = m.telephone;
-    if (m.nom) f.nom.value = m.nom; if (m.ville) f.ville.value = m.ville;
-    aTransport = m.transport || ""; aTrBtns.forEach(x => x.setAttribute("aria-pressed", x.dataset.k === aTransport));
-    aDispo = PJ.grilleDispos($("#a_avail"), m.dispos || []);
-    const req = new Set(offreCible.dispos_a_confirmer ? [] : offreCible.creneaux_obligatoires || []);
-    document.querySelectorAll("#a_avail .slot").forEach(b => b.classList.toggle("requis-offre", req.has(b.dataset.k)));
-    majFit();
-    $("#applyT").textContent = offreCible.titre;
-    $("#applyEmp").textContent = offreCible.employeur + " · " + offreCible.ville;
-    document.querySelectorAll("#apply .applyEmp2").forEach(el => { el.textContent = offreCible.employeur; });
-    $("#applyBtn").textContent = "Envoyer ma candidature";
-    $("#a_cvNom").textContent = "Ajouter mon CV"; $("#a_cvNom").closest(".drop").classList.remove("ok","bad");
-    majPresentation();
-    $("#applyFields").hidden = false; $("#applyDone").hidden = true; $("#applyMsg").className = ""; $("#applyMsg").textContent = "";
-    $("#apply").showModal();
-    PJ.track("postuler-ouvert/" + id);
+    PJ.Postuler.ouvrir(o, { onEnvoye(){ ajouterFiltreFit(); rendreMes(); render(); } });
   }
-  $("#a_cv").addEventListener("change", e => {
-    const fi = e.target.files[0], err = PJ.verifierCV(fi);
-    $("#a_cvNom").textContent = fi ? (err ? err : "✓ " + fi.name) : "Ajouter mon CV";
-    $("#a_cvNom").closest(".drop").classList.toggle("ok", !!fi && !err);
-    $("#a_cvNom").closest(".drop").classList.toggle("bad", !!err);
-    majPresentation();
-  });
-  // La présentation remplace le CV pour l'employeur quand il n'y en a pas : on le dit clairement.
-  function majPresentation(){
-    const avecCV = !!($("#a_cv").files[0] && !PJ.verifierCV($("#a_cv").files[0]));
-    $("#a_msgOpt").textContent = avecCV ? "(facultatif)" : "(fortement conseillé si tu n'as pas de CV)";
-    const n = $("#a_msg").value.length; $("#a_msgNb").textContent = n > 1200 ? `${n} / 1500` : "";
-  }
-  $("#a_msg").addEventListener("input", majPresentation);
-  $("#applyForm").addEventListener("submit", async e => {
-    e.preventDefault();
-    const f = e.target, msg = $("#applyMsg"), btn = $("#applyBtn");
-    const say = (cls, t) => { msg.className = "msg " + cls; msg.textContent = t; };
-    const fini = (t) => { say("ok", t); $("#applyFields").hidden = true; $("#applyDone").hidden = false; };
-    if (f.site_web.value) return fini("Candidature envoyée.");
-    const v = (n) => f[n].value.trim();
-    if (!v("prenom") || !v("nom")) return say("err", "Entre ton prénom et ton nom.");
-    if (!/^\S+@\S+\.\S+$/.test(v("courriel"))) return say("err", "Entre un courriel valide : c'est là que tu recevras la confirmation.");
-    if (v("telephone").replace(/\D/g, "").length < 10) return say("err", "Entre un numéro de téléphone à 10 chiffres : l'employeur va t'appeler.");
-    if (!aDispo.size) return say("err", "Coche au moins une case dans tes disponibilités.");
-    const fichier = f.cv.files[0], errCV = PJ.verifierCV(fichier);
-    if (errCV) return say("err", errCV);
-    if (!$("#a_consent").checked) return say("err", "Coche la case pour accepter que ta candidature soit transmise.");
-    const ref = PJ.uuid();
-    const row = { id: ref, offre_id: offreCible.id, prenom: v("prenom"), nom: v("nom"), courriel: v("courriel"), telephone: v("telephone"),
-      ville: f.ville.value, transport: aTransport || null, dispos: [...aDispo], message: v("message") || null, consentement: true,
-      consentement_texte: ("v1 · 14 ans ou plus · transmission de ma candidature et de mon CV à " + offreCible.employeur + " pour « " + offreCible.titre + " »").slice(0, 400) };
-    btn.disabled = true;
-    try {
-      if (fichier) { btn.textContent = "Envoi du CV…"; row.cv_path = await PJ.deposerCV(fichier); }
-      const { error } = await PJ.insererAvecRepli("candidatures", { ...row, ...PJ.provenance() }, PJ.COLONNES_PROVENANCE);
-      if (error) {
-        if (error.code === "23505") return say("info", "Tu as déjà postulé à cette offre avec ce courriel.");
-        if (error.code === "42501") return say("err", "Cette offre n'est plus disponible. Regarde les autres offres.");
-        if (/PJ_/.test(error.message || "")) return say("err", PJ.messageErreur(error));
-        throw error;
-      }
-      memo.set({ prenom: row.prenom, nom: row.nom, courriel: row.courriel, telephone: row.telephone, ville: row.ville, transport: row.transport, dispos: row.dispos });
-      mes.ajouter({ id: ref, courriel: row.courriel, offre_id: offreCible.id, titre: offreCible.titre, employeur: offreCible.employeur, canal: "interne" });
-      PJ.track("candidature/" + offreCible.id);
-      if ($("#a_alertes").checked) {
-        try { await PJ.insererAvecRepli("candidats", { prenom: row.prenom, nom: row.nom, courriel: row.courriel, telephone: row.telephone,
-          ville: row.ville, transport: row.transport, dispos: row.dispos, cv_path: row.cv_path || null, types: [], consentement: true, ...PJ.provenance() }, PJ.COLONNES_PROVENANCE); } catch (e) { /* déjà inscrit : sans effet */ }
-      }
-      ajouterFiltreFit();
-      fini(offreCible.offre_publique
-        ? `C'est envoyé, ${row.prenom}! Référence : ${ref.slice(0, 8).toUpperCase()}. On contacte ${offreCible.employeur} pour lui présenter ta candidature. S'ils t'appellent, ce sera peut-être d'un numéro inconnu : réponds! Pour augmenter tes chances, postule aussi à d'autres offres qui vont avec ton horaire.${row.cv_path ? "" : " Petit conseil : joins ton CV à tes prochaines candidatures et apporte-le à l'entrevue, les employeurs le demandent presque toujours."}`
-        : `C'est envoyé, ${row.prenom}! Référence : ${ref.slice(0, 8).toUpperCase()}. Nous vérifions ta candidature puis la transmettons à ${offreCible.employeur}. S'ils t'appellent, ce sera peut-être d'un numéro inconnu : réponds! Pour augmenter tes chances, postule aussi à d'autres offres qui vont avec ton horaire.${row.cv_path ? "" : " Petit conseil : joins ton CV à tes prochaines candidatures et apporte-le à l'entrevue, les employeurs le demandent presque toujours."}`);
-      render();
-    } catch (err) {
-      say("err", err.message === "config" || err.message === "lib" ? PJ.configMessage(err)
-        : (err.statusCode || err.status) ? "Ton CV n'a pas pu être envoyé. Essaie en PDF, ou postule sans CV." : PJ.messageErreur(err, "L'envoi n'a pas fonctionné. Vérifie ta connexion et réessaie : tes réponses sont toujours là."));
-    } finally { btn.disabled = false; btn.textContent = "Envoyer ma candidature"; }
-  });
 
   // ----- Mes candidatures (sur cet appareil) -----
   // Une entrée « local » n'existe que sur ce téléphone (clic vers le site de l'employeur, rien envoyé à PremierJob).
@@ -778,7 +673,7 @@
     set(v){ try { v ? localStorage.setItem("pj_retour", JSON.stringify(v)) : localStorage.removeItem("pj_retour"); } catch (e) {} }
   };
   function noterSortie(oid){
-    PJ.track("clic-sortant/" + oid);
+    PJ.Postuler.noterClicExterne(oid);
     const o = OFFRES.find(x => x.id === oid);
     let c = mes.parOffre(oid);
     if (c && c.canal !== "externe") return; // déjà postulé via PremierJob : le clic est compté, pas de question au retour
@@ -909,7 +804,7 @@
       return rendreMes(TEXTES_REPONSE[rep]);
     }
     try {
-      if (rep !== "pas_encore") {
+      if (rep !== "pas_encore" && c.courriel) { // sans courriel (téléphone seulement) : noté sur l'appareil
         const { error } = await PJ.client().rpc("pj_candidat_repondre", { p_id: id, p_courriel: c.courriel, p_reponse: rep });
         if (error && !/PJ_INTROUVABLE/.test(error.message || "")) throw error;
       }
@@ -1019,10 +914,11 @@
         $("#ctaPrincipal").textContent = "Voir les offres"; $("#ctaPrincipal").href = "#offres";
         $("#ctaOffres").textContent = "M'avertir des nouvelles"; $("#ctaOffres").href = "#alerte"; $("#ctaOffres").hidden = false;
       }
-      const d = OFFRES.map(o => o.verifie_le || String(o.publiee_le || "").slice(0, 10)).filter(Boolean).sort().pop();
-      $("#majTxt").innerHTML = d ? `mis à jour le <b>${fmtDate(d)}</b>` : "";
+      const d = PJ.derniereMaj(OFFRES);
+      $("#majTxt").innerHTML = d ? `dernière offre ajoutée le <b>${fmtDate(d)}</b>` : "";
       const nb = OFFRES.filter(estNouvelle).length;
       if (nb) { $("#nouvTxt").hidden = false; $("#nouvTxt").innerHTML = `<b>${nb}</b> nouvelle${nb > 1 ? "s" : ""} cette semaine`; }
+      $("#list").removeAttribute("aria-busy");
       render();
       ouvrirDepuisAdresse();
       swipeParDefaut();

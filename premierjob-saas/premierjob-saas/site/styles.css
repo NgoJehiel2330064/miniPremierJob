@@ -588,3 +588,61 @@ details.plus[open]{padding-bottom:14px}
 .liste-offre a{color:var(--ink);text-decoration:none;font-size:15.5px}
 .liste-offre a:hover b{text-decoration:underline}
 .offre-carte h2.sous{font-family:var(--sans);font-size:1.05rem;font-weight:650;letter-spacing:0;margin:8px 0 -6px;line-height:1.3}
+
+/* ===== Parcours de candidature sur téléphone (déc. 2026) ===== */
+/* Encadré de confiance */
+.preuve{display:flex;gap:10px;align-items:flex-start;max-width:520px;margin:18px auto 0;padding:12px 14px;border-radius:12px;font-size:14px;line-height:1.45;text-align:left;
+  color:var(--ink);background:rgba(74,222,128,.08);box-shadow:inset 0 0 0 1px rgba(74,222,128,.25)}
+.preuve-i{flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--go);color:#fff;font:700 12px/1 var(--sans);margin-top:1px}
+.preuve.petite{margin:0;font-size:13px;padding:10px 12px}
+/* Cartes de chargement */
+.squelette{display:grid;gap:10px;padding:16px;margin:0 0 10px;border:1px solid var(--line);border-radius:16px;background:var(--panel-solid)}
+.sq-l{display:block;height:12px;border-radius:6px;background:linear-gradient(90deg,rgba(var(--fg),.06) 25%,rgba(var(--fg),.12) 50%,rgba(var(--fg),.06) 75%);background-size:300% 100%;animation:sq 1.2s ease-in-out infinite}
+.sq-l.c{width:45%}.sq-l.t{height:18px;width:80%}.sq-l.s{height:16px;width:35%}.sq-l.b{height:30px;width:100%;border-radius:10px}
+@keyframes sq{0%{background-position:100% 0}100%{background-position:0 0}}
+@media (prefers-reduced-motion:reduce){.sq-l{animation:none}}
+@media (min-width:900px){.squelette{margin:6px;border-radius:12px}.sq-l.b{display:none}}
+/* Liste rendue par le serveur (avant le JavaScript) */
+a.row.carte{text-decoration:none;color:inherit}
+/* Fiche : salaire, horaire et lieu en haut */
+.faits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0}
+.faits>div:last-child{grid-column:1/-1}
+.faits>div{display:grid;gap:3px;align-content:start;padding:10px 11px;border-radius:12px;background:rgba(var(--fg),.04);box-shadow:inset 0 0 0 1px var(--line);min-width:0}
+.faits dt{font-size:11.5px;color:var(--dim);font-weight:500;text-transform:uppercase;letter-spacing:.04em}
+.faits dd{margin:0;font-size:14px;font-weight:600;color:var(--ink);line-height:1.3;overflow-wrap:break-word;hyphens:manual}
+/* Description repliée après 4 lignes */
+.desc.replie{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;line-clamp:4;overflow:hidden}
+.desc.replie.ouvert{display:block;-webkit-line-clamp:unset;line-clamp:none;overflow:visible}
+.desc-bloc{display:grid;gap:4px;justify-items:start}
+.lire-suite{background:none;border:0;padding:4px 0;color:var(--accent-ink);font:600 14px var(--sans);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+/* Exigences : une par ligne, jamais coupées au milieu d'un mot */
+.exige{display:grid;gap:6px;padding:12px 14px;border-radius:12px;background:rgba(250,204,21,.07);box-shadow:inset 0 0 0 1px rgba(250,204,21,.22)}
+.exige-t{font-size:13px;font-weight:650;color:var(--ink)}
+.exige ul{margin:0;padding-left:18px;display:grid;gap:3px;font-size:14px;color:var(--ink);line-height:1.45}
+.exige li{overflow-wrap:normal;word-break:normal;hyphens:manual}
+.detail details.quarts,.offre-carte details.quarts{padding:0 12px}
+.detail .mode,.offre-carte .mode{line-height:1.5}
+.cta.secondaires{margin-top:-4px}
+/* Bouton « Postuler » collé en bas de l'écran */
+.cta-colle{display:flex;gap:8px;position:sticky;bottom:0;z-index:2;padding:12px 0 0;background:linear-gradient(180deg,transparent,var(--panel-solid) 14px)}
+.cta-colle .btn{flex:1 1 auto;justify-content:center;min-height:50px;font-size:16px}
+.sheet .cta-colle{bottom:calc(-22px - env(safe-area-inset-bottom));margin:0 -18px calc(-22px - env(safe-area-inset-bottom));padding:12px 18px calc(12px + env(safe-area-inset-bottom));
+  background:var(--panel-solid);border-top:1px solid var(--line);box-shadow:0 -10px 24px var(--sh-ring)}
+.pal-detail .cta-colle{bottom:-22px;margin-bottom:-22px;padding-bottom:16px;background:var(--panel-solid)}
+/* Page d'offre /o/ : barre collée en bas sur téléphone */
+.offre-carte .cta-colle{position:static;padding:0;background:none}
+@media (max-width:640px){
+  .offre-page{padding-bottom:110px}
+  .offre-carte .cta-colle{position:fixed;left:0;right:0;bottom:0;z-index:30;margin:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));
+    background:var(--panel-solid);border-top:1px solid var(--line-2);box-shadow:0 -10px 30px var(--sh-mid)}
+}
+/* Formulaire de candidature */
+.apply-champs{display:grid;gap:14px}
+.apply-tete{display:grid;gap:2px}
+#applyT{font-size:20px;margin:0;outline:none}
+.field-groupe{display:grid;gap:8px}
+.field-groupe .lbl{font-size:13px;color:var(--muted);font-weight:500}
+#applyForm{display:grid;gap:14px}
+#applyForm .plus-corps{display:grid;gap:14px}
+#applyForm .chips.rapides .chip{min-height:44px}
+ol.suite{margin:0;padding-left:20px;display:grid;gap:6px;line-height:1.45}
