@@ -2,11 +2,13 @@
 // Prévient les candidats pour qu'aucun ne reste sans nouvelles :
 //   1. Pas retenu : l'employeur a cliqué « pas retenu » il y a plus d'une heure (le délai laisse
 //      à l'employeur le temps de corriger un mauvais clic) → courriel doux + 3 offres qui lui conviennent.
+//   0. Transmission : les nouvelles candidatures partent seules chez l'employeur (voir transmission.ts).
 //   2. Sans réponse : candidature transmise il y a 7 à 30 jours, toujours « Transmise » → courriel
 //      « où en est ta candidature » + 3 offres. Un seul courriel par candidat, même s'il en a plusieurs.
 // Envoie seulement entre 8 h et 20 h (heure du Québec). Chaque envoi est unique (table notifications).
 // POST seulement. ?essai=1 : n'envoie rien, renvoie la liste de ce qui partirait.
 import { rest, admins, envoyer, offresPour, PIED, SITE } from "./candidat.ts";
+import { transmettre } from "./transmission.ts";
 
 const json = (d: unknown, status = 200) => new Response(JSON.stringify(d), { status, headers: { "Content-Type": "application/json" } });
 const dateFr = (d: string) => new Date(d).toLocaleDateString("fr-CA", { day: "numeric", month: "long", timeZone: "America/Toronto" });
@@ -21,6 +23,9 @@ Deno.serve(async (req) => {
   const repondreA = (await admins())[0];
   const maintenant = Date.now();
   const rapport: any[] = [];
+
+  // 0. Transmission automatique des nouvelles candidatures
+  try { rapport.push(...await transmettre(essai)); } catch (e) { rapport.push({ type: "transmission", res: "erreur", err: (e as Error).message.slice(0, 200) }); }
 
   // 1. Pas retenu
   const ilYaUneHeure = new Date(maintenant - 3600e3).toISOString();
