@@ -32,7 +32,7 @@ export function texteTransmission(o: any, ps: any[], jetons: Record<string, stri
     const D = new Set<string>(p.dispos ?? []);
     const manquants = o.dispos_a_confirmer || !D.size ? [] : (o.creneaux_obligatoires ?? []).filter((c: string) => !D.has(c));
     const cv = !p.cv_path ? "pas de CV" : avecCV.has(p.id) ? "en pièce jointe" : "à demander (fichier trop lourd)";
-    return `${i + 1}. ${nom} · ${p.telephone} · ${p.courriel}\n   ${p.ville || ""}${p.transport ? " · " + (TRANSPORTS[p.transport] ?? p.transport) : ""}`
+    return `${i + 1}. ${nom} · ${[p.telephone, p.courriel].filter(Boolean).join(" · ")}\n   ${p.ville || ""}${p.transport ? " · " + (TRANSPORTS[p.transport] ?? p.transport) : ""}`
       + `\n   Disponible : ${(p.dispos ?? []).map(nomCreneau).join(", ") || "non indiqué"}`
       + (manquants.length ? `\n   Attention, pas libre : ${manquants.map(nomCreneau).join(", ")}` : "")
       + `\n   CV : ${cv}`

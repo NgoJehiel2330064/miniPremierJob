@@ -293,6 +293,12 @@
     if (!d) return ""; const j = Math.floor((Date.now() - new Date(String(d).length === 10 ? d + "T12:00:00" : d).getTime()) / 864e5);
     if (j <= 0) return "aujourd'hui"; if (j === 1) return "hier"; if (j < 31) return `il y a ${j} jours`; return "il y a plus d'un mois";
   }
+  // Lieu affiché : sans le « Type : … » collé par erreur à la fin de certaines adresses (la base n'est pas modifiée).
+  const nettoyerLieu = (l) => String(l || "").replace(/\s*\bType\s*:[\s\S]*$/i, "").replace(/[\s,;·-]+$/, "").trim();
+  // Exigences : une par ligne, sans les tirets ou puces du début.
+  const exigences = (q) => String(q || "").split(/\n+/).map((x) => x.replace(/^\s*[-–•·*]\s*/, "").trim()).filter(Boolean);
+  // Date réelle de la dernière offre ajoutée ou vérifiée (AAAA-MM-JJ), la plus récente des deux.
+  const derniereMaj = (offres) => (offres || []).flatMap((o) => [o.verifie_le, String(o.publiee_le || "").slice(0, 10)]).filter(Boolean).sort().pop() || "";
   const DISPOS_A_CONFIRMER = "Les disponibilités recherchées sont à confirmer avec l'employeur.";
-  window.PJ = { DISPOS_A_CONFIRMER, provenance, COLONNES_PROVENANCE, salaireHoraire, ilYa, REGIONS, remplirVilles, RESULTATS_DECLARES, lienConcurrent, lienEtiquete, experienceExigee, experienceMentionnee, messageErreur, OFFRE_STATUTS, CAND_STATUTS, grilleOffre, grilleLecture, jumelerV2, nomCreneau, uuid, verifierCV, deposerCV, HORAIRES, HORAIRES_COURTS, TRANSPORTS, teinte, initiale, insererAvecRepli, TYPES, VILLES, JOURS, PERIODES, ETABLISSEMENTS, OFFRE_PUBLIQUE, esc, fmtDate, today, safeUrl, client, configMessage, creneauxOffre, jumeler, chip, grilleDispos, track };
+  window.PJ = { nettoyerLieu, exigences, derniereMaj, DISPOS_A_CONFIRMER, provenance, COLONNES_PROVENANCE, salaireHoraire, ilYa, REGIONS, remplirVilles, RESULTATS_DECLARES, lienConcurrent, lienEtiquete, experienceExigee, experienceMentionnee, messageErreur, OFFRE_STATUTS, CAND_STATUTS, grilleOffre, grilleLecture, jumelerV2, nomCreneau, uuid, verifierCV, deposerCV, HORAIRES, HORAIRES_COURTS, TRANSPORTS, teinte, initiale, insererAvecRepli, TYPES, VILLES, JOURS, PERIODES, ETABLISSEMENTS, OFFRE_PUBLIQUE, esc, fmtDate, today, safeUrl, client, configMessage, creneauxOffre, jumeler, chip, grilleDispos, track };
 })();

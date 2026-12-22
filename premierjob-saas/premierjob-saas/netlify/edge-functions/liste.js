@@ -63,6 +63,7 @@ export const PAGES = {
   }])),
 };
 
+const TITRES_TYPES = { "Temps partiel": "Temps partiel", "Temps plein": "Temps plein", "Été": "Emplois d'été", "Stage": "Stages" };
 const nouveau = (o) => o.publiee_le && Date.now() - new Date(o.publiee_le).getTime() < 7 * 864e5;
 const item = (o, avecVille = true) => {
   const c = creneaux(o), moments = [c.soir ? "soirs" : "", c.fds ? "fins de semaine" : ""].filter(Boolean).join(", ");
@@ -117,13 +118,15 @@ export default async (request) => {
   const ch = chiffres(choisies);
   const avecVille = !p.ville;
 
-  // Liste : d'abord ce qui va avec les cours (temps partiel, soirs, fins de semaine), puis le reste.
+  // Liste : une section par vrai type d'offre (une offre temps plein ne va jamais dans « Temps partiel »).
+  // Les soirs et fins de semaine restent indiqués sur chaque offre.
   let liste;
   if (vide) liste = `<ul class="liste-offres">${offres.map((o) => item(o)).join("")}</ul>`;
   else {
-    const souple = choisies.filter((o) => o.type !== "Temps plein" || soirOuFds(o)), plein = choisies.filter((o) => !souple.includes(o));
-    liste = (souple.length ? `<h2 class="sous">Temps partiel, soirs et fins de semaine (${souple.length})</h2><ul class="liste-offres">${souple.map((o) => item(o, avecVille)).join("")}</ul>` : "")
-      + (plein.length ? `<h2 class="sous">Temps plein (${plein.length})</h2><ul class="liste-offres">${plein.map((o) => item(o, avecVille)).join("")}</ul>` : "");
+    const ORDRE = ["Temps partiel", "Temps plein", "Été", "Stage"];
+    const types = [...ORDRE.filter((t) => choisies.some((o) => o.type === t)), ...new Set(choisies.map((o) => o.type).filter((t) => !ORDRE.includes(t)))];
+    liste = types.map((t) => { const l = choisies.filter((o) => o.type === t);
+      return `<h2 class="sous">${esc(TITRES_TYPES[t] || t || "Autres")} (${l.length})</h2><ul class="liste-offres">${l.map((o) => item(o, avecVille)).join("")}</ul>`; }).join("");
   }
 
   const villesAvecOffres = Object.entries(VILLES).map(([s, v]) => [s, v, offres.filter((o) => o.ville === v && (!p.parVille || estEtudiant(o))).length]);
